@@ -1,0 +1,203 @@
+/* ---------- Kringpunten (league) ---------- */
+.league-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2rem;
+    align-items: start;
+}
+
+.league-grid .info-card + .info-card { margin-top: 0; }
+
+#standings-chart { display: block; width: 100%; margin-bottom: 1rem; }
+
+.live-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #b42318;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.live-dot::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e03131;
+    animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(224, 49, 49, 0.6); }
+    70% { box-shadow: 0 0 0 8px rgba(224, 49, 49, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(224, 49, 49, 0); }
+}
+
+.standings,
+.top-students {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: rank;
+}
+
+.standings li,
+.top-students li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #eef0f4;
+    counter-increment: rank;
+}
+
+.standings li::before,
+.top-students li:not(.muted)::before {
+    content: counter(rank);
+    width: 1.6rem;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.standings li:first-child::before,
+.top-students li:first-child::before { content: "🥇"; }
+.standings li:nth-child(2)::before,
+.top-students li:nth-child(2)::before { content: "🥈"; }
+.standings li:nth-child(3)::before,
+.top-students li:nth-child(3)::before { content: "🥉"; }
+
+.standings .muted { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pts {
+    margin-left: auto;
+    color: var(--vub-blue);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.swatch {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    margin-right: 0.3rem;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+.circle-chip {
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+}
+
+.center-text { text-align: center; margin-top: -1rem; }
+
+/* ---------- Check-in page ---------- */
+.checkin-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    max-width: 900px;
+    align-items: start;
+}
+
+.checkin-form label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+}
+
+.checkin-form input {
+    width: 100%;
+    padding: 0.8rem;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.4em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.checkin-form input:focus {
+    outline: none;
+    border-color: var(--vub-orange);
+    box-shadow: 0 0 0 4px rgba(255, 102, 0, 0.15);
+}
+
+.checkin-form .btn { margin-top: 1rem; }
+
+.checkin-result {
+    margin-top: 1.5rem;
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    background: #e7f6ec;
+    color: #116530;
+    text-align: center;
+    font-size: 1.1rem;
+}
+
+.checkin-result p { margin: 0.25rem 0; }
+
+.points-pop {
+    color: var(--vub-orange);
+    font-size: 3rem;
+    font-weight: 700;
+    animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes pop {
+    from { transform: scale(0.3); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.rules { padding-left: 1.2rem; line-height: 1.8; }
+
+/* ---------- Badges (profile) ---------- */
+.badges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+}
+
+.badge {
+    padding: 1rem;
+    border-radius: var(--radius);
+    background: #ffffff;
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+
+.badge-icon { font-size: 2rem; }
+.badge h3 { margin: 0.3rem 0; font-size: 1rem; }
+.badge p { margin: 0 0 0.5rem; color: var(--text-muted); font-size: 0.8rem; }
+.badge progress { margin: 0; height: 6px; }
+.badge.locked .badge-icon { filter: grayscale(1); opacity: 0.35; }
+.badge.earned { outline: 2px solid var(--vub-orange); }
+
+.points-total {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--vub-orange);
+}
+
+@media (max-width: 960px) {
+    .league-grid,
+    .checkin-layout { grid-template-columns: 1fr; }
+}

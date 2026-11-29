@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ event.title }} | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+{% endblock %}
+
+{% block content %}
+<article class="event-detail" itemscope itemtype="https://schema.org/Event">
+    <header class="event-detail-header">
+        <div class="section">
+            <span class="event-tag tag-{{ event.category }}">{{ event.get_category_display }}</span>
+            {% if event.is_past %}<span class="event-tag tag-past">Past event</span>{% endif %}
+            <h1 itemprop="name">{{ event.title }}</h1>
+            <p class="event-detail-host" itemprop="organizer" itemscope itemtype="https://schema.org/Organization">
+                Hosted by <strong itemprop="name">{{ event.host.display_name }}</strong>
+                {% if event.host.is_verified %}<span class="verified" title="Verified host">✔</span>{% endif %}
+            </p>
+            {% if is_owner %}
+                <a href="{% url 'event_edit' event.pk %}" class="btn btn-secondary btn-small">Edit event</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="section event-detail-grid">
+        <div class="event-detail-main">
+            <h2>About this event</h2>
+            <p class="event-description" itemprop="description">{{ event.description|linebreaksbr }}</p>
+
+            <section id="comments" class="comments">
+                <h2>Comments ({{ comments|length }})</h2>
+
+                {% if user.is_authenticated %}
+                    <form method="post" class="comment-form">
+                        {% csrf_token %}
+                        {{ comment_form.body.label_tag }}
+                        {{ comment_form.body }}
+                        {% if comment_form.body.errors %}<small class="field-error">{{ comment_form.body.errors.0 }}</small>{% endif %}
+                        <button type="submit" class="btn btn-primary btn-small">Post comment</button>
+                    </form>
+                {% else %}
+                    <p><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to join the conversation.</p>
+                {% endif %}
+
+                <ul class="comment-list">
+                    {% for comment in comments %}
+                        <li class="comment" itemprop="comment" itemscope itemtype="https://schema.org/Comment">
+                            <p class="comment-meta">
+                                <strong itemprop="author">{{ comment.author.display_name }}</strong>
+                                {% if comment.author == event.host %}<span class="event-tag">Host</span>{% endif %}
+                                · <time datetime="{{ comment.created_at|date:'c' }}" itemprop="dateCreated">{{ comment.created_at|timesince }} ago</time>
+                            </p>
+                            <p itemprop="text">{{ comment.body|linebreaksbr }}</p>
+                        </li>
+                    {% empty %}
+                        <li class="empty-state">No comments yet. Be the first!</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+
+        <aside class="event-detail-side">
+            <div class="info-card">
+                <p>📅 <time itemprop="startDate" datetime="{{ event.starts_at|date:'c' }}">{{ event.starts_at|date:"l j F Y, H:i" }}</time>
+                    {% if event.ends_at %}– <time itemprop="endDate" datetime="{{ event.ends_at|date:'c' }}">{{ event.ends_at|date:"H:i" }}</time>{% endif %}
+                </p>
+                <p itemprop="location" itemscope itemtype="https://schema.org/Place">
+                    📍 <strong itemprop="name">{{ event.location_name }}</strong><br>
+                    <span itemprop="address">{{ event.address }}</span>
+                    <span itemprop="geo" itemscope itemtype="https://schema.org/GeoCoordinates">
+                        <meta itemprop="latitude" content="{{ event.latitude }}">
+                        <meta itemprop="longitude" content="{{ event.longitude }}">
+                    </span>
+                </p>
+                <p itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+                    🎟️ {% if event.is_free %}<strong>Free</strong>{% else %}<strong>€{{ event.price }}</strong>{% endif %}
+                    <meta itemprop="price" content="{{ event.price }}">
+                    <meta itemprop="priceCurrency" content="EUR">
+                </p>
+                <p>👥 <span id="going-count">{{ event.going_count }}</span> going
+                    {% if event.capacity %}<span class="muted">/ {{ event.capacity }} spots</span>{% endif %}
+                </p>
+
+                {% if event.capacity %}
+                    <progress id="capacity-bar" max="{{ event.capacity }}" value="{{ event.going_count }}"></progress>
+                {% endif %}
+
+                {% if user.is_authenticated %}
+                    {% if not event.is_past %}
+                        <form method="post" action="{% url 'toggle_attendance' event.pk %}" id="attend-form">
+                            {% csrf_token %}
+                            <button type="submit" id="attend-btn" class="btn btn-block {% if is_going %}btn-going{% else %}btn-primary{% endif %}"
+                                    {% if event.is_full and not is_going %}disabled{% endif %}>
+                                {% if is_going %}✔ You're going{% elif event.is_full %}Event is full{% else %}I'm going{% endif %}
+                            </button>
+                        </form>
+                        <p id="attend-error" class="field-error" role="alert"></p>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-block">Log in to join</a>
+                {% endif %}
+            </div>
+
+            <div class="info-card weather-card" id="weather" data-url="{% url 'api_event_weather' event.pk %}">
+                <h2>Weather forecast</h2>
+                <p class="weather-loading muted">Loading forecast…</p>
+            </div>
+
+            {% if is_owner %}
+                <div class="info-card checkin-card">
+                    <h2>Kringpunten check-in</h2>
+                    <p>Show this code at your event. Students enter it on <strong>{{ request.get_host }}{% url 'checkin' %}</strong> to earn points for their circle.</p>
+                    <p class="checkin-code" id="checkin-code">{{ event.checkin_code }}</p>
+                    <p class="muted small">Open from {{ event.checkin_opens_at|date:"j M H:i" }} until {{ event.checkin_closes_at|date:"j M H:i" }}
+                        {% if event.checkin_open %}· <strong class="open-now">open now</strong>{% endif %}</p>
+                    <button type="button" class="btn btn-outline btn-small btn-block" id="fullscreen-code">⛶ Show full screen</button>
+                    <p class="muted small">{{ event.checkins.count }} check-in{{ event.checkins.count|pluralize }} so far</p>
+                </div>
+            {% elif user.is_authenticated and event.checkin_open %}
+                <div class="info-card checkin-card">
+                    <h2>You're here? Check in!</h2>
+                    {% if has_checked_in %}
+                        <p>✔ You checked in and earned Kringpunten.</p>
+                    {% else %}
+                        <p>Type the code the host shows to earn points for {% if user.circle %}<strong>{{ user.circle.short_name }}</strong>{% else %}your circle{% endif %}.</p>
+                        <a href="{% url 'checkin' %}" class="btn btn-primary btn-block">Check in</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <div id="map" class="map map-small" role="region" aria-label="Event location"></div>
+            <a class="directions-link" target="_blank" rel="noopener"
+               href="https://www.openstreetmap.org/directions?to={{ event.latitude }}%2C{{ event.longitude }}">Get directions →</a>
+        </aside>
+    </div>
+</article>
+
+{{ event_json|json_script:"event-data" }}
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="{% static 'events/map.js' %}"></script>
+    <script src="{% static 'events/event_detail.js' %}"></script>
+{% endblock %}

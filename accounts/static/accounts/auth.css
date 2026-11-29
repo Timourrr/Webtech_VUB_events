@@ -144,3 +144,16 @@
     color: rgb(0, 51, 153);
     font-weight: 700;
 }
+
+/* ---------- AJAX username check ---------- */
+.field-status {
+    display: block;
+    min-height: 1.1em;
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+}
+
+.field-status.ok { color: #16a34a; }
+.field-status.bad { color: #b42318; }
+
+.auth-card select:user-invalid { border-color: #b42318; }
