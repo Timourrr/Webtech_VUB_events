@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Discover events | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Discover events</h1>
+    <p>Everything happening on campus and around Brussels.</p>
+</section>
+
+<div class="discover">
+    <aside class="filters">
+        <form id="filter-form" method="get" action="{% url 'event_list' %}" novalidate>
+            {% for field in form %}
+                <div class="filter-field {% if field.field.widget.input_type == 'checkbox' %}filter-check{% endif %}">
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                        {{ field }} {{ field.label_tag }}
+                    {% else %}
+                        {{ field.label_tag }} {{ field }}
+                    {% endif %}
+                    {% if field.errors %}<small class="field-error">{{ field.errors.0 }}</small>{% endif %}
+                </div>
+            {% endfor %}
+            <div class="filter-field filter-check">
+                <input type="checkbox" name="sunny" id="id_sunny" {% if request.GET.sunny %}checked{% endif %}>
+                <label for="id_sunny">☀️ Good weather only <small class="muted">(next 16 days)</small></label>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary btn-small">Apply</button>
+                <a href="{% url 'event_list' %}" class="btn btn-outline btn-small" id="filter-reset">Reset</a>
+            </div>
+            <button type="button" id="near-me" class="btn btn-outline btn-small btn-block">📍 Show events near me</button>
+        </form>
+    </aside>
+
+    <div class="discover-main">
+        <div id="map" class="map map-large" role="region" aria-label="Map of events"></div>
+        <p class="result-count"><span id="result-count">{{ events|length }}</span> event{{ events|length|pluralize }} found</p>
+        <div id="results">
+            {% include "events/_event_grid.html" %}
+        </div>
+    </div>
+</div>
+
+{{ events_json|json_script:"events-data" }}
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="{% static 'events/map.js' %}"></script>
+    <script src="{% static 'events/discover.js' %}"></script>
+{% endblock %}

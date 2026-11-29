@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Kringpunten | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+    <link rel="stylesheet" href="{% static 'league/league.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>🏆 Kringpunten</h1>
+    <p>Which circle shows up the most? Check in at events to earn points for yours.
+        Season started {{ semester_start|date:"j F Y" }}.</p>
+    {% if user.is_authenticated and not user.is_host %}
+        <p><a href="{% url 'checkin' %}" class="btn btn-primary btn-small">Check in at an event</a></p>
+    {% endif %}
+</section>
+
+<div class="section league-grid">
+    <section class="info-card">
+        <div class="section-header">
+            <h2>Circle standings</h2>
+            <span class="live-dot" title="Updates automatically">LIVE</span>
+        </div>
+        <canvas id="standings-chart" width="600" height="280" role="img"
+                aria-label="Bar chart of Kringpunten per circle"></canvas>
+        <ol class="standings" id="standings">
+            {% for circle in standings %}
+                <li>
+                    <span class="swatch" style="background: {{ circle.color }}"></span>
+                    <strong>{{ circle.short_name }}</strong> <span class="muted">{{ circle.name }}</span>
+                    <span class="pts">{{ circle.points }} pts</span>
+                </li>
+            {% endfor %}
+        </ol>
+    </section>
+
+    <section class="info-card">
+        <h2>Top students</h2>
+        <ol class="top-students" id="top-students">
+            {% for s in students %}
+                <li>
+                    <span>{{ s.username }}</span>
+                    {% if s.circle %}<span class="circle-chip" style="background: {{ s.color }}">{{ s.circle }}</span>{% endif %}
+                    <span class="pts">{{ s.points }}</span>
+                </li>
+            {% empty %}
+                <li class="muted">No check-ins yet this semester.</li>
+            {% endfor %}
+        </ol>
+    </section>
+</div>
+
+<section class="section">
+    <h2 class="section-title">Who owns Brussels?</h2>
+    <p class="center-text muted">Every venue belongs to the circle with the most check-ins there this semester.</p>
+    <div id="territory-map" class="map map-large" role="region" aria-label="Map of venues coloured by owning circle"></div>
+    <div class="legend" id="legend">
+        {% for circle in standings %}
+            <span><span class="swatch" style="background: {{ circle.color }}"></span>{{ circle.short_name }}</span>
+        {% endfor %}
+        <span><span class="swatch" style="background: #9ca3af"></span>Contested (tie)</span>
+    </div>
+</section>
+
+{{ data|json_script:"league-data" }}
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="{% static 'events/map.js' %}"></script>
+    <script src="{% static 'league/leaderboard.js' %}" data-api="{% url 'api_league' %}" id="leaderboard-script"></script>
+{% endblock %}

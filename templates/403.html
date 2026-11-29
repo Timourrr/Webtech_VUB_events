@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Not allowed | VUB Events{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'events/style.css' %}">{% endblock %}
+{% block content %}
+<section class="section center">
+    <h1 class="section-title">You can't do that</h1>
+    <p>{{ exception|default:"You don't have permission to view this page." }}</p>
+    <p>Only host accounts can publish events. Student circles can register as a host.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">Back to home</a>
+</section>
+{% endblock %}

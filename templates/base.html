@@ -9,15 +9,25 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-    <header>
-        <img src="{% static 'events/images/vub_mono_positief_outline.png' %}" alt="VUB logo" style="filter: brightness(0) invert(1);">
-        <h2>EVENTS</h2>
+    <header class="site-header">
+        <a href="{% url 'home' %}" class="brand">
+            <img src="{% static 'events/images/vub_mono_positief_outline.png' %}" alt="VUB logo">
+            <span>EVENTS</span>
+        </a>
+
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Toggle menu">
+        <label for="nav-toggle" class="nav-toggle-label" aria-hidden="true"><span></span></label>
+
         <nav class="topbar">
             <ul>
-                <li><a href="{% url 'home' %}">Discover</a></li>
-                <li><a href="#">My events</a></li>
-                <li><a href="#">Host an event</a></li>
+                <li><a href="{% url 'event_list' %}">Discover</a></li>
+                <li><a href="{% url 'leaderboard' %}">Kringpunten</a></li>
                 {% if user.is_authenticated %}
+                    {% if user.is_host %}
+                        <li><a href="{% url 'event_create' %}" class="nav-cta">+ Host an event</a></li>
+                    {% endif %}
+                    {% if not user.is_host %}<li><a href="{% url 'checkin' %}">Check in</a></li>{% endif %}
+                    <li><a href="{% url 'profile' %}">My events</a></li>
                     <li>
                         <form method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
@@ -25,16 +35,31 @@
                         </form>
                     </li>
                 {% else %}
-                    <li><a href="{% url 'login' %}">Login</a></li>
+                    <li><a href="{% url 'login' %}">Log in</a></li>
+                    <li><a href="{% url 'register' %}" class="nav-cta">Register</a></li>
                 {% endif %}
             </ul>
         </nav>
     </header>
 
+    {% if messages %}
+        <div class="messages" role="status">
+            {% for message in messages %}
+                <p class="message message-{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <main>
         {% block content %}{% endblock %}
     </main>
 
+    <footer class="site-footer">
+        <p>VUB Events · Web Technologies 2026–2027 · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>
+        <p><a href="{% url 'api_events' %}">Public events API (JSON)</a> · <a href="{% url 'api_league' %}">Kringpunten API</a> · Weather by <a href="https://open-meteo.com/">Open-Meteo</a></p>
+    </footer>
+
+    <script src="{% static 'events/weather.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>
