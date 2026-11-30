@@ -13,9 +13,20 @@
         <h1>Create account</h1>
         <p class="auth-subtitle">Join VUB Events and never miss an event</p>
 
-        <form method="post">
+        <form method="post" class="auth-form">
             {% csrf_token %}
-            {{ form.as_p }}
+            {% if form.non_field_errors %}
+                <ul class="errorlist">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% for field in form %}
+                <p>
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.name == "username" %}<small id="username-status" class="field-status" aria-live="polite"></small>{% endif %}
+                    {% if field.help_text and field.name != "username" %}<span class="helptext">{{ field.help_text|safe }}</span>{% endif %}
+                    <small class="field-error">{% if field.errors %}{{ field.errors.0 }}{% endif %}</small>
+                </p>
+            {% endfor %}
             <button type="submit" class="auth-button">Create account</button>
         </form>
 

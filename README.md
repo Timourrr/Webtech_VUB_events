@@ -16,8 +16,9 @@ Group project for the course **Web Technologies** (VUB, 2026–2027).
 
 - **Backend:** Django (Python)
 - **Database:** PostgreSQL
-- **Map:** Unknown
+- **Map:** Leaflet + OpenStreetMap
 - **Styling:** CSS
+- **Weather:** [Open-Meteo](https://open-meteo.com/) REST API (free, no API key)
 
 ## Requirements
 
@@ -95,6 +96,17 @@ If this fails because port 5432 is in use, stop any other PostgreSQL running on 
 ```bash
 python manage.py migrate
 ```
+
+Optionally fill the database with demo circles, hosts, students, events and Kringpunten check-ins:
+
+```bash
+python manage.py seed_events
+```
+
+All demo accounts get the password `vubevents-demo` (change it with `--password`):
+hosts `wk_vub`, `pk_vub`, `tk_vub`, `vub_sport` and students such as `lotte`, `elias`, `sara` and `demo_student`.
+Running it again is safe: it updates the events and moves their dates forward.
+It also creates an event that is happening *right now* and prints its check-in code, so you can try Kringpunten.
 
 ### 7. Run the development server
 
