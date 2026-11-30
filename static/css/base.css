@@ -1,58 +1,95 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300&family=Roboto+Condensed:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Roboto+Condensed:wght@700&display=swap');
 
-body {
-	font-family: 'Roboto', sans-serif;
-	font-weight: 300;
+/* ---------- VUB theme tokens (shared by every page) ---------- */
+:root {
+	--vub-blue: rgb(0, 51, 153);
+	--vub-blue-dark: rgb(0, 30, 90);
+	--vub-blue-hover: rgb(0, 38, 115);
+	--vub-orange: #ff6600;
+	--vub-orange-dark: #e65c00;
+	--bg-light: #f4f6fb;
+	--text: #1f2937;
+	--text-muted: #6b7280;
+	--border: #d1d5db;
+	--error: #b42318;
+	--success: #16a34a;
+	--radius: 12px;
+	--shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
 }
 
-h1,
-h2,
-h4,
-h6 {
-	font-family: 'TeX Gyre Adventor', sans-serif;
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	font-family: 'Roboto', sans-serif;
+	font-weight: 300;
+	color: var(--text);
+	background: #ffffff;
+}
+
+main { flex: 1; }
+
+h1, h2, h4, h6 {
+	font-family: 'TeX Gyre Adventor', 'Century Gothic', sans-serif;
 	font-weight: 700;
 }
 
-h3,
-h5 {
+h3, h5 {
 	font-family: 'Roboto Condensed', sans-serif;
 	font-weight: 700;
 }
 
+a { color: var(--vub-blue); }
+
+/* ---------- Header ---------- */
+.site-header {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1rem;
+	padding: 5px 20px;
+	background: var(--vub-blue);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	color: #ffffff;
+	text-decoration: none;
+}
+
+.brand img {
+	width: 80px;
+	height: 80px;
+	object-fit: contain;
+	filter: brightness(0) invert(1);
+}
+
+.brand span {
+	font-family: 'TeX Gyre Adventor', 'Century Gothic', sans-serif;
+	font-weight: 700;
+	font-size: 1.5rem;
+}
+
 nav.topbar {
-    color: #ffffff;
 	display: flex;
 	justify-content: flex-end;
 	align-items: center;
 	margin-left: auto;
-}
-
-header {
-	display: flex;
-	align-items: center;
-	gap: 1rem;
-	padding: 5px 20px;
-	background: rgb(0, 51, 153);
-	border-bottom: 1px solid #e5e7eb;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-header img {
-	width: 80px;
-	height: 80px;
-	object-fit: contain;
-}
-
-header h2 {
-	margin: 0;
 	color: #ffffff;
-	font-size: 1.5rem;
 }
+
 /*1rem = 16px*/
 nav.topbar ul {
 	display: flex;
 	align-items: center;
-	gap: 2rem;
+	gap: 1.25rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -60,6 +97,7 @@ nav.topbar ul {
 
 nav.topbar a,
 nav.topbar button {
+	display: inline-block;
 	color: #ffffff;
 	text-decoration: none;
 	font: inherit;
@@ -75,10 +113,129 @@ nav.topbar button:hover {
 	background-color: rgba(255, 255, 255, 0.15);
 }
 
-nav.topbar form {
-	margin: 0;
+nav.topbar .nav-cta {
+	background: var(--vub-orange);
+	font-weight: 700;
 }
 
-header img {
-	filter: brightness(0) invert(1);   /* if you removed the inline style */
+nav.topbar .nav-cta:hover {
+	background: var(--vub-orange-dark);
 }
+
+nav.topbar form { margin: 0; }
+
+/* Hamburger (CSS only, checkbox hack) */
+.nav-toggle { position: absolute; opacity: 0; pointer-events: none; }
+.nav-toggle-label { display: none; }
+
+@media (max-width: 820px) {
+	.brand img { width: 56px; height: 56px; }
+
+	.nav-toggle-label {
+		display: block;
+		margin-left: auto;
+		padding: 1rem 0.5rem;
+		cursor: pointer;
+	}
+
+	.nav-toggle-label span,
+	.nav-toggle-label span::before,
+	.nav-toggle-label span::after {
+		display: block;
+		position: relative;
+		width: 26px;
+		height: 3px;
+		background: #ffffff;
+		border-radius: 2px;
+		content: "";
+	}
+	.nav-toggle-label span::before { position: absolute; top: -8px; }
+	.nav-toggle-label span::after { position: absolute; top: 8px; }
+
+	nav.topbar {
+		display: none;
+		width: 100%;
+		margin: 0;
+	}
+
+	.nav-toggle:checked ~ nav.topbar { display: block; }
+	.nav-toggle:focus-visible + .nav-toggle-label { outline: 2px solid #fff; }
+
+	nav.topbar ul {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.25rem;
+		padding-bottom: 1rem;
+	}
+
+	nav.topbar a,
+	nav.topbar button { width: 100%; text-align: left; }
+}
+
+/* ---------- Buttons (shared) ---------- */
+.btn {
+	display: inline-block;
+	padding: 0.8rem 1.6rem;
+	border: 2px solid transparent;
+	border-radius: 8px;
+	font: inherit;
+	font-weight: 700;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	transition: transform 0.15s, background 0.2s;
+}
+
+.btn:hover { transform: translateY(-2px); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.btn-primary { background: var(--vub-orange); color: #ffffff; }
+.btn-primary:hover { background: var(--vub-orange-dark); }
+
+.btn-secondary { border-color: #ffffff; color: #ffffff; background: transparent; }
+.btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+
+.btn-outline { border-color: var(--vub-blue); color: var(--vub-blue); background: #ffffff; }
+.btn-outline:hover { background: var(--bg-light); }
+
+.btn-going { background: var(--success); color: #ffffff; }
+
+.btn-small { padding: 0.5rem 1rem; font-size: 0.9rem; }
+.btn-block { display: block; width: 100%; }
+
+/* ---------- Flash messages ---------- */
+.messages {
+	max-width: 1100px;
+	margin: 1rem auto 0;
+	padding: 0 1rem;
+}
+
+.message {
+	margin: 0 0 0.5rem;
+	padding: 0.75rem 1rem;
+	border-radius: 8px;
+	background: #e8eefb;
+	color: var(--vub-blue);
+	font-weight: 400;
+	animation: slide-in 0.3s ease-out;
+}
+
+.message-success { background: #e7f6ec; color: #116530; }
+.message-error { background: #fdecea; color: var(--error); }
+
+@keyframes slide-in {
+	from { opacity: 0; transform: translateY(-8px); }
+	to { opacity: 1; transform: none; }
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+	padding: 1.5rem 1rem;
+	background: var(--vub-blue-dark);
+	color: rgba(255, 255, 255, 0.8);
+	text-align: center;
+	font-size: 0.85rem;
+}
+
+.site-footer p { margin: 0.25rem 0; }
+.site-footer a { color: #ffffff; }

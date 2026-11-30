@@ -1,0 +1,21 @@
+{# One event card. Annotated with schema.org microdata so search engines / third parties can read it. #}
+<article class="event-card" itemscope itemtype="https://schema.org/Event" data-event-id="{{ event.pk }}">
+    <time class="event-date" datetime="{{ event.starts_at|date:'c' }}" itemprop="startDate" content="{{ event.starts_at|date:'c' }}">
+        <span class="day">{{ event.starts_at|date:"d" }}</span>
+        <span class="month">{{ event.starts_at|date:"M"|upper }}</span>
+    </time>
+    <div class="event-body">
+        <span class="event-tag tag-{{ event.category }}">{{ event.get_category_display }}</span>
+        {% if event.is_free %}<span class="event-tag tag-free">Free</span>{% endif %}
+        <span class="weather-badge" data-weather-for="{{ event.pk }}" hidden></span>
+        <h3><a href="{{ event.get_absolute_url }}" itemprop="url"><span itemprop="name">{{ event.title }}</span></a></h3>
+        <p class="event-meta" itemprop="location" itemscope itemtype="https://schema.org/Place">
+            📍 <span itemprop="name">{{ event.location_name }}</span> · {{ event.starts_at|date:"H:i" }}
+            <meta itemprop="address" content="{{ event.address }}">
+        </p>
+        <p class="event-host" itemprop="organizer" itemscope itemtype="https://schema.org/Organization">
+            By <span itemprop="name">{{ event.host.display_name }}</span>
+            {% if event.going_count %} · {{ event.going_count }} going{% endif %}
+        </p>
+    </div>
+</article>
