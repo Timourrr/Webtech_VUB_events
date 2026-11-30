@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My profile | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+    <link rel="stylesheet" href="{% static 'league/league.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>{{ user.display_name }}</h1>
+    <p>{{ user.get_account_type_display }}{% if user.is_verified %} · ✔ verified{% endif %}</p>
+</section>
+
+<div class="section profile-grid">
+    <aside>
+        <div class="info-card">
+            <h2>Account details</h2>
+            <dl class="details">
+                <dt>Username</dt><dd>{{ user.username }}</dd>
+                <dt>Email</dt><dd>{{ user.email|default:"—" }}</dd>
+                <dt>Account type</dt><dd>{{ user.get_account_type_display }}</dd>
+                <dt>Circle</dt><dd>{% if user.circle %}<span class="circle-chip" style="background: {{ user.circle.color }}">{{ user.circle.short_name }}</span> {{ user.circle.name }}{% else %}—{% endif %}</dd>
+                <dt>Member since</dt><dd><time datetime="{{ user.date_joined|date:'c' }}">{{ user.date_joined|date:"j F Y" }}</time></dd>
+                <dt>Events joined</dt><dd>{{ going_upcoming|length }} upcoming</dd>
+                {% if hosted is not None %}<dt>Events hosted</dt><dd>{{ hosted|length }}</dd>{% endif %}
+            </dl>
+        </div>
+
+        <details class="info-card" {% if form.errors %}open{% endif %}>
+            <summary>Edit profile</summary>
+            <form method="post" class="card-form compact">
+                {% csrf_token %}
+                {% for field in form %}
+                    {% include "events/_field.html" %}
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-small">Save</button>
+            </form>
+        </details>
+    </aside>
+
+    <div>
+        {% if not user.is_host %}
+            <section>
+                <div class="section-header">
+                    <h2>Kringpunten</h2>
+                    <a href="{% url 'checkin' %}" class="btn btn-primary btn-small">Check in</a>
+                </div>
+                <p><span class="points-total">{{ points }}</span> points this semester
+                    {% if user.circle %}for <strong>{{ user.circle.short_name }}</strong>{% endif %} ·
+                    <a href="{% url 'leaderboard' %}">leaderboard</a></p>
+                <div class="badges">
+                    {% for badge in badges %}
+                        <div class="badge {% if badge.earned %}earned{% else %}locked{% endif %}" title="{{ badge.description }}">
+                            <div class="badge-icon" aria-hidden="true">{{ badge.icon }}</div>
+                            <h3>{{ badge.name }}</h3>
+                            <p>{{ badge.description }}</p>
+                            <progress max="{{ badge.goal }}" value="{{ badge.progress }}">{{ badge.percent }}%</progress>
+                            <p>{% if badge.earned %}✔ Earned{% else %}{{ badge.progress }} / {{ badge.goal }}{% endif %}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+        {% if hosted is not None %}
+            <section>
+                <div class="section-header">
+                    <h2>Events I host</h2>
+                    <a href="{% url 'event_create' %}" class="btn btn-primary btn-small">+ New event</a>
+                </div>
+                {% if hosted %}
+                    <div class="event-grid">
+                        {% for event in hosted %}
+                            <div class="host-card-wrap">
+                                {% include "events/_event_card.html" %}
+                                <a href="{% url 'event_edit' event.pk %}" class="edit-link">Edit</a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">You haven't hosted anything yet.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+
+        <section>
+            <h2>I'm going to</h2>
+            {% include "events/_event_grid.html" with events=going_upcoming %}
+        </section>
+
+        {% if going_past %}
+            <section>
+                <h2>Past events</h2>
+                {% include "events/_event_grid.html" with events=going_past %}
+            </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

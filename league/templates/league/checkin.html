@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Check in | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+    <link rel="stylesheet" href="{% static 'league/league.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Check in</h1>
+    <p>At an event? Type the code the host shows and earn Kringpunten
+        {% if user.circle %}for <strong>{{ user.circle.short_name }}</strong>{% endif %}.</p>
+</section>
+
+<div class="section checkin-layout">
+    <div>
+    <form method="post" class="card-form checkin-form" id="checkin-form" novalidate>
+        {% csrf_token %}
+        <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+        {{ form.code }}
+        <small class="field-error" id="code-error">{% if form.code.errors %}{{ form.code.errors.0 }}{% endif %}</small>
+        <button type="submit" class="btn btn-primary btn-block">Check in</button>
+    </form>
+
+    <div class="checkin-result" id="checkin-result" aria-live="polite" hidden></div>
+    </div>
+
+    <aside class="info-card">
+        <h2>How it works</h2>
+        <ul class="rules">
+            <li><strong>+10</strong> for every event you check in at</li>
+            <li><strong>+5</strong> the first time you visit a venue</li>
+            <li><strong>+5</strong> for visiting an event of another circle</li>
+        </ul>
+        <p>You have <strong id="my-points">{{ my_points }}</strong> Kringpunten this semester.</p>
+        {% if not user.circle %}
+            <p class="muted">You're not in a circle yet, so your points only count for you.
+                <a href="{% url 'profile' %}">Pick your circle</a>.</p>
+        {% endif %}
+        <a href="{% url 'leaderboard' %}" class="btn btn-outline btn-small">See the leaderboard →</a>
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'league/checkin.js' %}"></script>
+{% endblock %}

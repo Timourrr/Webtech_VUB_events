@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}VUB Events{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'events/style.css' %}">
@@ -12,61 +12,53 @@
 <!-- Hero -->
 <section class="hero">
     <div class="hero-content">
-        <h1>Everything happening at the VUB, in one place</h1>
-        <p>Parties, talks, workshops and more, by and for VUB students.</p>
-        <div class="hero-actions">
-            <a href="#upcoming" class="btn btn-primary">Discover events</a>
-            {% if not user.is_authenticated %}
-                <a href="{% url 'register' %}" class="btn btn-secondary">Create account</a>
-            {% endif %}
-        </div>
+        {% if user.is_authenticated and user.is_host %}
+            <h1>Welcome back, {{ user.display_name }}</h1>
+            <p>Got something planned? Put it on the map and let VUB students know.</p>
+            <div class="hero-actions">
+                <a href="{% url 'event_create' %}" class="btn btn-primary">+ Host an event</a>
+                <a href="{% url 'event_list' %}" class="btn btn-secondary">Discover events</a>
+            </div>
+        {% else %}
+            <h1>Everything happening at the VUB, in one place</h1>
+            <p>Cantussen, TD's, talks, workshops and more, by and for VUB students.</p>
+            <div class="hero-actions">
+                <a href="{% url 'event_list' %}" class="btn btn-primary">Discover events</a>
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'register' %}" class="btn btn-secondary">Create account</a>
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
 </section>
 
-<!-- Upcoming events (placeholders) -->
+{% if my_events is not None %}
+<!-- Host dashboard: only rendered for host accounts -->
+<section class="section host-panel">
+    <div class="section-header">
+        <h2 class="section-title">Your upcoming events</h2>
+        <a href="{% url 'event_create' %}" class="btn btn-primary btn-small">+ New event</a>
+    </div>
+    {% if my_events %}
+        <div class="event-grid">
+            {% for event in my_events %}
+                <div class="host-card-wrap">
+                    {% include "events/_event_card.html" %}
+                    <a href="{% url 'event_edit' event.pk %}" class="edit-link">Edit</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="empty-state">You have no upcoming events. <a href="{% url 'event_create' %}">Create your first one</a>.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+<!-- Upcoming events -->
 <section id="upcoming" class="section">
     <h2 class="section-title">Upcoming events</h2>
-
-    <div class="event-grid">
-        <article class="event-card">
-            <div class="event-date">
-                <span class="day">14</span>
-                <span class="month">NOV</span>
-            </div>
-            <div class="event-body">
-                <span class="event-tag">Party</span>
-                <h3>Cantus Night</h3>
-                <p class="event-meta">📍 Kultuurkaffee · 21:00</p>
-                <p class="event-host">Published by VUBevents</p>
-            </div>
-        </article>
-
-        <article class="event-card">
-            <div class="event-date">
-                <span class="day">18</span>
-                <span class="month">NOV</span>
-            </div>
-            <div class="event-body">
-                <span class="event-tag">Talk</span>
-                <h3>AI &amp; Ethics Lecture</h3>
-                <p class="event-meta">📍 Aula Q · 18:30</p>
-                <p class="event-host">Published by Student Society X</p>
-            </div>
-        </article>
-
-        <article class="event-card">
-            <div class="event-date">
-                <span class="day">22</span>
-                <span class="month">NOV</span>
-            </div>
-            <div class="event-body">
-                <span class="event-tag">Workshop</span>
-                <h3>Intro to 3D Printing</h3>
-                <p class="event-meta">📍 FabLab · 14:00</p>
-                <p class="event-host">Published by VUBevents</p>
-            </div>
-        </article>
-    </div>
+    {% include "events/_event_grid.html" with events=upcoming %}
+    <p class="center"><a href="{% url 'event_list' %}" class="btn btn-outline">See all events on the map →</a></p>
 </section>
 
 <!-- How it works -->
@@ -77,17 +69,17 @@
         <div class="step">
             <span class="step-number">1</span>
             <h3>Discover</h3>
-            <p>Browse all events on and around campus, collected automatically and posted by hosts.</p>
+            <p>Browse and filter all events on and around campus, on a list or on the map.</p>
         </div>
         <div class="step">
             <span class="step-number">2</span>
             <h3>Join</h3>
-            <p>Let others know you're going and keep track of your events.</p>
+            <p>Say you're going, see who else is coming and ask questions in the comments.</p>
         </div>
         <div class="step">
             <span class="step-number">3</span>
             <h3>Host</h3>
-            <p>Student groups and societies can get verified and publish their own events.</p>
+            <p>Student circles and societies get a host account and publish their own events.</p>
         </div>
     </div>
 </section>
