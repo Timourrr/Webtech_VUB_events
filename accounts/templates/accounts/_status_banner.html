@@ -1,0 +1,16 @@
+{# Shown on every page to hosts that can't host yet (see base.html) #}
+<div class="status-banner" role="status">
+    {% if not user.email_verified %}
+        <p>Confirm your email address to activate your host account. We sent a link to <strong>{{ user.email }}</strong>.</p>
+        <form method="post" action="{% url 'resend_verification' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-small">Send the link again</button>
+        </form>
+    {% elif user.is_organisation and user.organisation_application.status == "rejected" %}
+        <p>We couldn't approve your organisation, so this account can't host events. Think this is a mistake? Reply to our email.</p>
+    {% elif user.is_organisation %}
+        <p>Thanks for confirming your email. We're checking your organisation through its official channels. You can create events once it's approved.</p>
+    {% else %}
+        <p>Individual hosts need a confirmed VUB address. Change your email to firstname.lastname@vub.be on <a href="{% url 'profile' %}">your profile</a>.</p>
+    {% endif %}
+</div>

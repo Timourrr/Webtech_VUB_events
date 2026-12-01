@@ -14,7 +14,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.models import Circle, User
+from accounts.models import Circle, OrganisationApplication, User
 from events.models import Attendance, Event
 from league.models import CheckIn
 from league.services import calculate_points
@@ -126,7 +126,17 @@ class Command(BaseCommand):
             hosts[username] = self._user(
                 username, password,
                 first_name=name, bio=bio, account_type=User.AccountType.HOST,
-                is_verified=True, circle=circles.get(circle),
+                email_verified=True, circle=circles.get(circle),
+            )
+            # Demo hosts are organisations that a site owner already approved
+            OrganisationApplication.objects.update_or_create(
+                user=hosts[username],
+                defaults={
+                    "kind": OrganisationApplication.Kind.CIRCLE if circle else OrganisationApplication.Kind.OTHER,
+                    "official_channels": "Demo account",
+                    "contact_person": name,
+                    "status": OrganisationApplication.Status.APPROVED,
+                },
             )
 
         today = timezone.localdate()
