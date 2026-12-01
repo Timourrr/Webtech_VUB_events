@@ -1,7 +1,4 @@
-from functools import wraps
-
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
@@ -11,23 +8,14 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from accounts.decorators import host_required, not_active_reason, participant_required
+
 from .forms import CommentForm, EventFilterForm, EventForm
 from . import weather
 from .models import Attendance, Event
 
 
 # ---------- helpers ----------
-
-def host_required(view):
-    """Only logged-in users with a host account may use this view."""
-    @wraps(view)
-    @login_required
-    def wrapper(request, *args, **kwargs):
-        if not request.user.is_host:
-            raise PermissionDenied("Only hosts can do this.")
-        return view(request, *args, **kwargs)
-    return wrapper
-
 
 def base_queryset():
     return Event.objects.select_related("host").annotate(going_count=Count("attendance", distinct=True))
@@ -115,12 +103,16 @@ def event_list(request):
 
 
 def event_detail(request, pk):
-    event = get_object_or_404(base_queryset(), pk=pk)
+    # organisation_application: for the host's ✔ (User.is_verified)
+    event = get_object_or_404(base_queryset().select_related("host__organisation_application"), pk=pk)
     comment_form = CommentForm()
 
     if request.method == "POST":
         if not request.user.is_authenticated:
             return redirect_to_login(event.get_absolute_url())
+        if not request.user.can_participate:
+            messages.error(request, not_active_reason(request.user))
+            return redirect(event)
         comment_form = CommentForm(request.POST)
         if comment_form.is_valid():
             comment = comment_form.save(commit=False)
@@ -144,7 +136,7 @@ def event_detail(request, pk):
 
 
 @require_POST
-@login_required
+@participant_required
 def toggle_attendance(request, pk):
     event = get_object_or_404(Event, pk=pk)
     attendance = Attendance.objects.filter(user=request.user, event=event).first()

@@ -16,7 +16,7 @@
             <h1>Welcome back, {{ user.display_name }}</h1>
             <p>Got something planned? Put it on the map and let VUB students know.</p>
             <div class="hero-actions">
-                <a href="{% url 'event_create' %}" class="btn btn-primary">+ Host an event</a>
+                {% if user.can_host %}<a href="{% url 'event_create' %}" class="btn btn-primary">+ Host an event</a>{% endif %}
                 <a href="{% url 'event_list' %}" class="btn btn-secondary">Discover events</a>
             </div>
         {% else %}
@@ -37,7 +37,7 @@
 <section class="section host-panel">
     <div class="section-header">
         <h2 class="section-title">Your upcoming events</h2>
-        <a href="{% url 'event_create' %}" class="btn btn-primary btn-small">+ New event</a>
+        {% if user.can_host %}<a href="{% url 'event_create' %}" class="btn btn-primary btn-small">+ New event</a>{% endif %}
     </div>
     {% if my_events %}
         <div class="event-grid">
@@ -48,8 +48,10 @@
                 </div>
             {% endfor %}
         </div>
-    {% else %}
+    {% elif user.can_host %}
         <p class="empty-state">You have no upcoming events. <a href="{% url 'event_create' %}">Create your first one</a>.</p>
+    {% else %}
+        <p class="empty-state">You can create events once your host account is active (see the message at the top).</p>
     {% endif %}
 </section>
 {% endif %}

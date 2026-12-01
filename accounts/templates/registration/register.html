@@ -19,7 +19,8 @@
                 <ul class="errorlist">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
             {% endif %}
             {% for field in form %}
-                <p>
+                {# data-field: auth.js shows the host and organisation fields only when they're needed #}
+                <p data-field="{{ field.name }}">
                     {{ field.label_tag }}
                     {{ field }}
                     {% if field.name == "username" %}<small id="username-status" class="field-status" aria-live="polite"></small>{% endif %}

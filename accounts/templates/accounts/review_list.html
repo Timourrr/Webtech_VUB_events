@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Review organisations | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Review organisations</h1>
+    <p>Circles, student groups and other organisations that want to host events.</p>
+</section>
+
+<div class="section">
+    <nav class="review-tabs" aria-label="Filter by status">
+        {% for value, label, count in tabs %}
+            <a href="?status={{ value }}" class="btn btn-small {% if value == status %}btn-primary{% else %}btn-outline{% endif %}"
+               {% if value == status %}aria-current="page"{% endif %}>{{ label }} ({{ count }})</a>
+        {% endfor %}
+    </nav>
+
+    {% for application in applications %}
+        <article class="info-card review-card">
+            <div class="section-header">
+                <h2>{{ application.user.display_name }}</h2>
+                <a href="{% url 'review_detail' application.pk %}" class="btn btn-primary btn-small">Review</a>
+            </div>
+            <dl class="details">
+                <dt>Type</dt><dd>{{ application.get_kind_display }}{% if application.user.circle %} · {{ application.user.circle }}{% endif %}</dd>
+                <dt>Contact</dt><dd>{{ application.contact_person }}</dd>
+                <dt>Email</dt><dd>{{ application.user.email }} <span class="muted">({% if application.user.email_verified %}confirmed{% else %}not confirmed yet{% endif %})</span></dd>
+                <dt>Official channels</dt><dd>{{ application.official_channels|urlize|linebreaksbr }}</dd>
+                <dt>Applied</dt><dd><time datetime="{{ application.created_at|date:'c' }}">{{ application.created_at|date:"j M Y, H:i" }}</time></dd>
+                {% if application.reviewed_by %}
+                    <dt>Reviewed by</dt><dd>{{ application.reviewed_by.username }} on {{ application.reviewed_at|date:"j M Y" }}</dd>
+                {% endif %}
+            </dl>
+        </article>
+    {% empty %}
+        <p class="empty-state">Nothing here.</p>
+    {% endfor %}
+</div>
+{% endblock %}

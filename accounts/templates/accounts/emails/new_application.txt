@@ -1,0 +1,12 @@
+{% autoescape off %}A new organisation wants to host events on VUB Events.
+
+Organisation: {{ application.user.display_name }} ({{ application.get_kind_display }}){% if application.user.circle %}
+Circle: {{ application.user.circle }}{% endif %}
+Contact person: {{ application.contact_person }}
+Email: {{ application.user.email }}
+Official channels:
+{{ application.official_channels }}
+
+Check them through one of their official channels, then approve or reject them here:
+{{ link }}
+{% endautoescape %}

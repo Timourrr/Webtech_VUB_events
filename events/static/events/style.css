@@ -549,6 +549,12 @@ details summary {
     color: var(--vub-blue);
 }
 
+/* ---------- Review organisations (site owners) ---------- */
+.review-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+.review-card { margin-bottom: 1.5rem; }
+.review-card .section-header h2 { font-size: 1.2rem; }
+.review-steps { margin: 0; padding-left: 1.2rem; line-height: 1.6; }
+
 /* ---------- Tablet ---------- */
 @media (max-width: 960px) {
     .discover,
