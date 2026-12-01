@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Link doesn't work | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'accounts/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card">
+        <h1>This link doesn't work</h1>
+        <p class="auth-subtitle">It was already used, it expired after 3 days, or the email address changed since.</p>
+
+        {% if user.is_authenticated and not user.email_verified %}
+            <form method="post" action="{% url 'resend_verification' %}">
+                {% csrf_token %}
+                <button type="submit" class="auth-button">Send me a new link</button>
+            </form>
+        {% elif not user.is_authenticated %}
+            <p class="auth-switch"><a href="{% url 'login' %}">Log in</a> to get a new link.</p>
+        {% else %}
+            <p class="auth-switch">Your email address is already confirmed. <a href="{% url 'profile' %}">Go to your profile</a></p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
