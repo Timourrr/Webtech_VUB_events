@@ -138,3 +138,5 @@ WEATHER_CACHE_SECONDS = 30 * 60
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
 LOGIN_URL = "login"
+
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
