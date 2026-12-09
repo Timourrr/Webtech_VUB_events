@@ -387,11 +387,109 @@
 .map-popup .event-tag { align-self: flex-start; }
 .map-popup a { color: var(--vub-blue); font-size: 1rem; }
 
-.directions-link {
-    display: inline-block;
-    margin-top: 0.5rem;
-    font-weight: 700;
+/* ---------- Route to an event (route.js) ---------- */
+.map-small.map-routing { height: 380px; }
+
+.route-card { margin-top: 1.5rem; }
+
+.route-modes {
+    display: flex;
+    margin-bottom: 1rem;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--bg-light);
 }
+
+.route-modes button {
+    flex: 1;
+    padding: 0.45rem 0.5rem;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.route-modes button[aria-pressed="true"] {
+    background: var(--vub-blue);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.info-card .route-label { margin: 0 0 0.4rem; font-weight: 700; font-size: 0.9rem; }
+
+.route-starts { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+.route-starts .btn { padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+
+.route-search { display: flex; gap: 0.4rem; }
+
+.route-search input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.route-search input:focus { outline: 2px solid var(--vub-orange); outline-offset: 1px; }
+
+.route-places {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.route-places button,
+.route-steps button {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: #ffffff;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.route-places li + li { border-top: 1px solid var(--border); }
+.route-places button:hover,
+.route-steps button:hover,
+.route-steps button:focus-visible { background: var(--bg-light); }
+
+.info-card .route-message { margin: 0.6rem 0 0; font-size: 0.9rem; }
+.info-card .route-message:empty { display: none; }
+.route-message.route-error { color: var(--error); font-weight: 700; }
+
+.route-result { margin-top: 1rem; }
+.info-card .route-summary { margin: 0 0 0.5rem; }
+.route-summary strong { font-size: 1.15rem; color: var(--vub-blue); }
+
+.route-steps {
+    max-height: 260px;
+    margin: 0 0 0.75rem;
+    padding: 0 0 0 1.6rem;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.route-steps li { padding-left: 0.2rem; }
+.route-steps li::marker { color: var(--text-muted); font-size: 0.85rem; }
+.route-steps button { padding: 0.45rem 0.5rem; border-radius: 6px; }
+.route-step-distance { color: var(--text-muted); font-size: 0.8rem; white-space: nowrap; }
+
+.info-card .route-credit { margin: 0.75rem 0 0; color: var(--text-muted); font-size: 0.75rem; }
+.route-credit a { color: inherit; }
 
 /* ---------- Event detail ---------- */
 .event-detail-header {

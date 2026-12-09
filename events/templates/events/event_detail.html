@@ -176,8 +176,45 @@
             {% endif %}
 
             <div id="map" class="map map-small" role="region" aria-label="Event location"></div>
-            <a class="directions-link" target="_blank" rel="noopener"
-               href="https://www.openstreetmap.org/directions?to={{ event.latitude }}%2C{{ event.longitude }}">Get directions →</a>
+
+            {# Routing inside our own map (route.js + /api/events/<pk>/route/, free OpenStreetMap services) #}
+            <section class="info-card route-card" id="route" aria-labelledby="route-heading"
+                     data-route-url="{% url 'api_event_route' event.pk %}" data-geocode-url="{% url 'api_geocode' %}">
+                <h2 id="route-heading">Route to this event</h2>
+
+                <div class="route-modes" role="group" aria-label="How do you travel?">
+                    <button type="button" data-mode="foot" aria-pressed="true"><span aria-hidden="true">🚶</span> Walk</button>
+                    <button type="button" data-mode="bike" aria-pressed="false"><span aria-hidden="true">🚲</span> Bike</button>
+                    <button type="button" data-mode="car" aria-pressed="false"><span aria-hidden="true">🚗</span> Car</button>
+                </div>
+
+                <p class="route-label">Start from</p>
+                <div class="route-starts">
+                    <button type="button" class="btn btn-outline btn-small" data-start="me">📍 My location</button>
+                    <button type="button" class="btn btn-outline btn-small" data-start="50.8225,4.3955" data-label="VUB Etterbeek">VUB Etterbeek</button>
+                    <button type="button" class="btn btn-outline btn-small" data-start="50.8866,4.3080" data-label="VUB Jette">VUB Jette</button>
+                </div>
+
+                <form class="route-search" role="search">
+                    <label for="route-address" class="visually-hidden">Start address</label>
+                    <input type="search" id="route-address" name="q" minlength="3" maxlength="120" required
+                           placeholder="…or type a start address" autocomplete="street-address">
+                    <button type="submit" class="btn btn-primary btn-small">Find</button>
+                </form>
+                <ul class="route-places" hidden></ul>
+
+                <p class="route-message" role="status" aria-live="polite"></p>
+
+                <div class="route-result" hidden>
+                    <p class="route-summary"></p>
+                    <ol class="route-steps"></ol>
+                    <button type="button" class="btn btn-outline btn-small route-clear">Clear route</button>
+                </div>
+
+                <p class="route-credit">Route by <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> ·
+                    Search by <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> ·
+                    © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+            </section>
         </aside>
     </div>
 </article>
@@ -189,6 +226,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="{% static 'events/map.js' %}"></script>
+    <script src="{% static 'events/route.js' %}"></script>
     <script src="{% static 'events/event_detail.js' %}"></script>
     <script src="{% static 'events/share.js' %}"></script>
 {% endblock %}
