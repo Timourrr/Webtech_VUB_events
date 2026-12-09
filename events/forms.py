@@ -67,6 +67,13 @@ class EventForm(forms.ModelForm):
 
 
 class CommentForm(forms.ModelForm):
+    """A new comment, or a reply when `reply_to` holds the id of another comment on the same event."""
+    reply_to = forms.IntegerField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, event=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.event = event
+
     class Meta:
         model = Comment
         fields = ["body"]
@@ -83,6 +90,17 @@ class CommentForm(forms.ModelForm):
         if len(body) < 2:
             raise forms.ValidationError("A comment needs at least 2 characters.")
         return body
+
+    def clean_reply_to(self):
+        """Returns the comment this replies to (or None). Replies stay one level deep:
+        answering a reply puts the answer under the same top comment."""
+        comment_id = self.cleaned_data.get("reply_to")
+        if not comment_id:
+            return None
+        parent = Comment.objects.filter(pk=comment_id, event=self.event).first()
+        if parent is None:
+            raise forms.ValidationError("The comment you're replying to doesn't exist anymore.")
+        return parent.parent or parent
 
 
 class EventFilterForm(forms.Form):

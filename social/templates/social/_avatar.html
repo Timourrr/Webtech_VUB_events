@@ -1,0 +1,3 @@
+{# Round initial for students, square one for hosts. Needs: person. #}
+<span class="avatar{% if person.is_host %} avatar-host{% endif %}"
+      {% if person.circle %}style="background: {{ person.circle.color }}"{% endif %} aria-hidden="true">{{ person.display_name|slice:":1"|upper }}</span>

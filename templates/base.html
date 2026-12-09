@@ -5,6 +5,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}VUB Events{% endblock %}</title>
+
+    {# Link preview when someone pastes a link in WhatsApp, X, Instagram DMs, Messenger, Teams... #}
+    {# Event pages fill share_title / share_description / share_url (events.views.share_info) #}
+    {% firstof share_title "VUB Events" as og_title %}
+    {% firstof share_description "Everything happening at the VUB, in one place: cantussen, TD's, talks, workshops and more." as og_description %}
+    <meta name="description" content="{{ og_description }}">
+    <meta property="og:site_name" content="VUB Events">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ og_title }}">
+    <meta property="og:description" content="{{ og_description }}">
+    <meta property="og:url" content="{{ share_url|default:request.build_absolute_uri }}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'events/images/share-card.jpg' %}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="VUB Events: everything happening at the VUB, in one place">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ og_title }}">
+    <meta name="twitter:description" content="{{ og_description }}">
+    {# {% static %} adds ?v=<last change> by itself (config/storage.py), so no cached old CSS #}
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
@@ -15,20 +35,44 @@
             <span>EVENTS</span>
         </a>
 
+        {# Search events (title or host name) and hosts (name): results on /search/ #}
+        {# Size and stroke are set on the SVGs themselves, so they stay small icons even before the CSS loads #}
+        <form class="header-search" method="get" action="{% url 'search' %}" role="search"
+              onsubmit="if (!this.q.value.trim()) { this.q.focus(); return false; }">
+            <svg class="header-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                 stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+            </svg>
+            <input type="search" name="q" value="{% if request.resolver_match.url_name == 'search' %}{{ request.GET.q }}{% endif %}"
+                   placeholder="Search events or hosts…" aria-label="Search events or hosts"
+                   maxlength="80" autocomplete="off">
+            <button type="submit" aria-label="Search">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="13 6 19 12 13 18"></polyline>
+                </svg>
+            </button>
+        </form>
+
         <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Toggle menu">
         <label for="nav-toggle" class="nav-toggle-label" aria-hidden="true"><span></span></label>
 
+        {# The tab of the page you're on gets class="active" (orange text) #}
+        {% with page=request.resolver_match.url_name %}
         <nav class="topbar">
             <ul>
-                <li><a href="{% url 'event_list' %}">Discover</a></li>
-                <li><a href="{% url 'leaderboard' %}">Kringpunten</a></li>
+                <li><a href="{% url 'event_list' %}" {% if page == 'event_list' %}class="active" aria-current="page"{% endif %}>Discover</a></li>
+                <li><a href="{% url 'leaderboard' %}" {% if page == 'leaderboard' %}class="active" aria-current="page"{% endif %}>Kringpunten</a></li>
                 {% if user.is_authenticated %}
                     {% if user.can_host %}
-                        <li><a href="{% url 'event_create' %}" class="nav-cta">+ Host an event</a></li>
+                        <li><a href="{% url 'event_create' %}" class="nav-cta" {% if page == 'event_create' %}aria-current="page"{% endif %}>+ Host an event</a></li>
                     {% endif %}
-                    {% if not user.is_host %}<li><a href="{% url 'checkin' %}">Check in</a></li>{% endif %}
-                    {% if user.is_staff %}<li><a href="{% url 'review_list' %}">Review{% if pending_reviews %} ({{ pending_reviews }}){% endif %}</a></li>{% endif %}
-                    <li><a href="{% url 'profile' %}">My events</a></li>
+                    {% if not user.is_host %}
+                        <li><a href="{% url 'checkin' %}" {% if page == 'checkin' %}class="active" aria-current="page"{% endif %}>Check in</a></li>
+                        <li><a href="{% url 'connections' %}" {% if page == 'connections' %}class="active" aria-current="page"{% endif %}>My connections{% if friend_requests_count %} <span class="nav-badge" title="{{ friend_requests_count }} friend request{{ friend_requests_count|pluralize }}">{{ friend_requests_count }}</span>{% endif %}</a></li>
+                    {% endif %}
+                    {% if user.is_staff %}<li><a href="{% url 'review_list' %}" {% if page == 'review_list' or page == 'review_detail' %}class="active" aria-current="page"{% endif %}>Review{% if pending_reviews %} ({{ pending_reviews }}){% endif %}</a></li>{% endif %}
+                    <li><a href="{% url 'profile' %}" {% if page == 'profile' %}class="active" aria-current="page"{% endif %}>My events</a></li>
                     <li>
                         <form method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
@@ -36,11 +80,12 @@
                         </form>
                     </li>
                 {% else %}
-                    <li><a href="{% url 'login' %}">Log in</a></li>
-                    <li><a href="{% url 'register' %}" class="nav-cta">Register</a></li>
+                    <li><a href="{% url 'login' %}" {% if page == 'login' %}class="active" aria-current="page"{% endif %}>Log in</a></li>
+                    <li><a href="{% url 'register' %}" class="nav-cta" {% if page == 'register' %}aria-current="page"{% endif %}>Register</a></li>
                 {% endif %}
             </ul>
         </nav>
+        {% endwith %}
     </header>
 
     {% if user.is_authenticated and user.is_host and not user.can_host %}

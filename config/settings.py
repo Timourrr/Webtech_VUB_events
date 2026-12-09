@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "events",
     "accounts",
     "league",
+    "social",
 ]
 
 MIDDLEWARE = [
@@ -72,6 +73,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'accounts.context_processors.review_count',
+                'social.context_processors.friend_requests',
             ],
         },
     },
@@ -124,6 +126,12 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # {% static %} adds ?v=<last change>, so browsers never keep an old cached CSS/JS file
+    "staticfiles": {"BACKEND": "config.storage.VersionedStaticFilesStorage"},
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
