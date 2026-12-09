@@ -13,5 +13,7 @@ urlpatterns = [
     path("api/events/", views.api_events, name="api_events"),
     path("api/events/<int:pk>/", views.api_event_detail, name="api_event_detail"),
     path("api/events/<int:pk>/weather/", views.api_event_weather, name="api_event_weather"),
+    path("api/events/<int:pk>/route/", views.api_event_route, name="api_event_route"),
+    path("api/geocode/", views.api_geocode, name="api_geocode"),
     path("api/weather/", views.api_weather, name="api_weather"),
 ]

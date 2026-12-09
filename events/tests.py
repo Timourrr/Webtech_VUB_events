@@ -1,5 +1,6 @@
 from datetime import timedelta
 from io import StringIO
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -91,6 +92,104 @@ class SeedTests(TestCase):
         call_command("seed_events", stdout=StringIO())
         for username in ("wk_vub", "pk_vub", "tk_vub", "vub_sport"):
             self.assertTrue(User.objects.get(username=username).can_host, username)
+
+
+OSRM_ANSWER = {
+    "code": "Ok",
+    "routes": [{
+        "distance": 812.4, "duration": 650.2,
+        "geometry": {"type": "LineString", "coordinates": [[4.3721, 50.8275], [4.3800, 50.8250], [4.3955, 50.8225]]},
+        "legs": [{"steps": [
+            {"distance": 120.0, "name": "Flageyplein", "maneuver": {"type": "depart", "bearing_after": 90, "location": [4.3721, 50.8275]}},
+            {"distance": 690.0, "name": "Triomflaan", "maneuver": {"type": "turn", "modifier": "left", "location": [4.3800, 50.8250]}},
+            {"distance": 0, "name": "", "maneuver": {"type": "arrive", "location": [4.3955, 50.8225]}},
+        ]}],
+    }],
+}
+
+
+class RouteTests(TestCase):
+    """Routing in the event map. The free services are replaced by a mock: no internet needed."""
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        host = make_user("wk", account_type="host", email_verified=True, application="approved")
+        self.event = make_event(host)
+        self.url = reverse("api_event_route", args=[self.event.pk])
+
+    def get_route(self, answer=OSRM_ANSWER, **params):
+        params = {"from": "50.8275,4.3721", "mode": "foot", **params}
+        with patch("events.routing.get_json", return_value=answer) as api:
+            return self.client.get(self.url, params), api
+
+    def test_route_with_turn_by_turn_steps(self):
+        response, api = self.get_route()
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual((data["status"], data["distance_m"], data["duration_s"]), ("ok", 812, 650))
+        self.assertEqual(data["path"][0], [50.8275, 4.3721])
+        self.assertEqual([s["instruction"] for s in data["steps"]],
+                         ["Head east on Flageyplein", "Turn left onto Triomflaan", "Arrive at Kultuurkaffee"])
+        self.assertIn("routed-foot/route/v1/driving/4.372100,50.827500;4.395500,50.822500", api.call_args.args[0])
+
+    def test_each_way_of_travelling_has_its_own_profile(self):
+        for mode in ("bike", "car"):
+            _, api = self.get_route(mode=mode)
+            self.assertIn(f"routed-{mode}/", api.call_args.args[0])
+
+    def test_the_same_route_twice_comes_from_the_cache(self):
+        with patch("events.routing.get_json", return_value=OSRM_ANSWER) as api:
+            self.client.get(self.url, {"from": "50.8275,4.3721"})
+            self.client.get(self.url, {"from": "50.8275,4.3721"})
+        self.assertEqual(api.call_count, 1)
+
+    def test_wrong_input_is_refused(self):
+        for params in ({"from": "abc"}, {"from": "91,0"}, {"from": "nan,4.3"}, {"mode": "plane"},
+                       {"from": "48.8566,2.3522"}):  # Paris: too far
+            response, api = self.get_route(**params)
+            self.assertEqual(response.status_code, 400, params)
+            api.assert_not_called()
+
+    def test_service_down(self):
+        from urllib.error import URLError
+        with patch("events.routing.get_json", side_effect=URLError("down")):
+            response = self.client.get(self.url, {"from": "50.8275,4.3721"})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["status"], "unavailable")
+
+    def test_no_route_found(self):
+        response, _ = self.get_route(answer={"code": "NoRoute", "routes": []})
+        self.assertEqual(response.json()["status"], "no_route")
+
+    def test_instructions(self):
+        from .routing import instruction
+        cases = [
+            ({"type": "roundabout", "exit": 2}, "Generaal Jacqueslaan", "At the roundabout, take exit 2 onto Generaal Jacqueslaan"),
+            ({"type": "fork", "modifier": "slight right"}, "", "Keep right at the fork"),
+            ({"type": "end of road", "modifier": "left"}, "Pleinlaan", "At the end of the road, turn left onto Pleinlaan"),
+            ({"type": "new name", "modifier": "straight"}, "Waversesteenweg", "Continue on Waversesteenweg"),
+            ({"type": "turn", "modifier": "slight left"}, "", "Bear left"),
+            ({"type": "turn", "modifier": "right"}, "Boulevard de la Plaine - Pleinlaan", "Turn right onto Pleinlaan"),
+        ]
+        for maneuver, road, expected in cases:
+            self.assertEqual(instruction({"maneuver": maneuver, "name": road}, "Fuse"), expected)
+
+    def test_address_search(self):
+        url = reverse("api_geocode")
+        self.assertEqual(self.client.get(url, {"q": "ab"}).status_code, 400)
+        answer = [
+            {"display_name": "Eugène Flageyplein, Flagey, Elsene, Brussel-Hoofdstad, België", "lat": "50.8278557", "lon": "4.3721520"},
+            {"display_name": "Eugène Flageyplein, Flagey, Elsene, Brussel, België", "lat": "50.8279", "lon": "4.3722"},
+        ]
+        with patch("events.routing.get_json", return_value=answer):
+            data = self.client.get(url, {"q": "Flagey"}).json()
+        self.assertEqual(data["results"], [{"label": "Eugène Flageyplein, Flagey, Elsene", "lat": 50.827856, "lng": 4.372152}])
+
+    def test_event_page_routes_inside_the_site(self):
+        response = self.client.get(reverse("event_detail", args=[self.event.pk]))
+        self.assertContains(response, 'id="route"')
+        self.assertContains(response, f'data-route-url="{self.url}"')
+        self.assertNotContains(response, "openstreetmap.org/directions")
 
 
 class ShareTests(TestCase):
