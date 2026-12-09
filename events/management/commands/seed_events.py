@@ -1,4 +1,6 @@
-"""Fill the database with demo circles, hosts, students, events and Kringpunten check-ins.
+"""Fill the database with demo circles, hosts, students, events, Kringpunten check-ins,
+friends and follows for demo_student, a friend group (FRIEND_GROUP) with comments and replies,
+the verified host Infogroep with its own events, and a site owner (ADMINS) for /admin/.
 
     python manage.py seed_events
 
@@ -15,9 +17,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import Circle, OrganisationApplication, User
-from events.models import Attendance, Event
+from events.models import Attendance, Comment, Event
 from league.models import CheckIn
 from league.services import calculate_points
+from social.models import Follow, Friendship
+from social.services import friendship_between
 
 CIRCLES = [
     # short name, full name, colour
@@ -34,6 +38,37 @@ HOSTS = [
     ("vub_sport", "VUB Sport", None, "Sports activities on and around campus."),
 ]
 
+# Demo organisations that still wait for a site owner's review (Review page, "Waiting for review" tab).
+# username, display name, bio
+PENDING_HOSTS = [
+    ("ascom_vub", "ASCOM", "African Student Community at the VUB."),
+]
+
+# Site owners (staff + superuser): they review organisations and can use /admin/. Demo password, fake email.
+ADMINS = ["Happy"]
+
+# A verified organisation with its own password, its own events, and followers from the friend group
+# username, password, display name, bio
+INFOGROEP = ("Infogroep", "Infogroep", "Infogroep",
+             "Informatica Groep: the student circle for the computer science students at the VUB.")
+# follower → the Infogroep event they go to
+INFOGROEP_FOLLOWERS = {
+    "Yanis": "Infogroep Hackathon",
+    "Ahmed": "Git & GitHub Workshop",
+    "Feras": "Infogroep LAN Party",
+}
+# Same columns as EVENTS. Kept apart from EVENTS, so the friend group's events don't shift.
+INFOGROEP_EVENTS = [
+    ("Infogroep", "Git & GitHub Workshop", "workshop", 6, 18, 2, "Gebouw F, VUB campus", "Pleinlaan 2, 1050 Elsene",
+     50.8236, 4.3925, 0, 40, "Branches, pull requests and merge conflicts, hands-on. Bring a laptop with Git installed."),
+    ("Infogroep", "Infogroep Hackathon", "workshop", 10, 10, 24, "Gebouw F, VUB campus", "Pleinlaan 2, 1050 Elsene",
+     50.8236, 4.3925, 0, 80, "24 hours of coding in teams of up to 4. Pizza at midnight, prizes for the three best projects."),
+    ("Infogroep", "Infogroep LAN Party", "other", 13, 19, 6, "Gebouw D, VUB campus", "Pleinlaan 2, 1050 Elsene",
+     50.8232, 4.3962, 3, 60, "Bring your own computer: game tournaments, snacks and drinks until late."),
+    ("Infogroep", "Infogroep Cantus", "cantus", 21, 20, 5, "Kultuurkaffee", "Pleinlaan 2, 1050 Elsene",
+     50.8225, 4.3955, 8, 150, "The cantus of the computer science students. Bring your codex!"),
+]
+
 # Demo students (username, circle) so the leaderboard isn't empty.
 STUDENTS = [
     ("lotte", "WK"), ("arne", "WK"), ("yasmina", "WK"), ("jonas", "WK"),
@@ -41,6 +76,37 @@ STUDENTS = [
     ("sara", "TK"), ("ruben", "TK"), ("ines", "TK"),
     ("demo_student", None),
 ]
+
+# A group of 6 friends (password = username). They're all friends with each other, each follows
+# 2 hosts, goes to 3 events, posted 3 comments and replied to 3 comments of the others.
+FRIEND_GROUP = ["Yanis", "Ahmed", "Joachim", "Mitri", "Feras", "Armel"]
+FOLLOWABLE_HOSTS = ["wk_vub", "pk_vub", "tk_vub", "vub_sport"]
+# (comment, the reply someone else in the group gives); 3 per member, in FRIEND_GROUP order
+GROUP_CONVERSATIONS = [
+    ("Who else is going? Let's meet at the entrance 15 minutes before.", "Count me in, see you at the entrance!"),
+    ("Is there a cloakroom?", "Last time there was one, €1 per jacket."),
+    ("Can't wait for this one!", "Same here, it's going to be great."),
+    ("Do we need tickets in advance or can we pay at the door?", "You can pay at the door, but come early."),
+    ("Iemand die mee wil fietsen vanaf campus Etterbeek?", "Ik fiets mee! Om 19u aan de ingang van gebouw D?"),
+    ("Last year's edition was amazing, don't miss it.", "Agreed, I'm bringing my roommates this time."),
+    ("Is it okay to come a bit later?", "Sure, I'm only arriving after my lab anyway."),
+    ("Wat is de dresscode?", "Gewoon casual denk ik, niets speciaals."),
+    ("Bringing two friends from my class, hope that's fine!", "The more the merrier!"),
+    ("Is there food or should we eat before?", "Eat before to be safe, there are only snacks."),
+    ("First time going, any tips?", "Wear comfortable shoes and bring some water."),
+    ("Wie gaat er mee na de les van 18u?", "Ik! We kunnen samen vertrekken."),
+    ("Can we pay by card there?", "Yes, card and Payconiq both worked last time."),
+    ("Super excited, see you all there 🎉", "See you there! 🙌"),
+    ("Is there a group chat for this?", "I'll make one and add everyone who's going."),
+    ("How long does it usually last?", "About three hours, but people often stay longer."),
+    ("Saving a spot for anyone who arrives late!", "Thanks, I'll text you when I'm there."),
+    ("Does anyone have a spare ticket?", "Ask in the group chat, someone might sell one."),
+]
+
+# demo_student's social life: friends, someone who sent a request, and followed hosts
+DEMO_FRIENDS = ["lotte", "arne", "noor"]
+DEMO_FRIEND_REQUEST = "sara"
+DEMO_FOLLOWS = ["wk_vub", "pk_vub"]
 
 # host, title, category, days from today, start hour, duration (h), venue, address, lat, lng, price, capacity, description
 EVENTS = [
@@ -139,6 +205,44 @@ class Command(BaseCommand):
                 },
             )
 
+        for username, name, bio in PENDING_HOSTS:
+            host = self._user(
+                username, password,
+                first_name=name, bio=bio, email=f"{username}@example.com",
+                account_type=User.AccountType.HOST, email_verified=True,
+            )
+            # get_or_create: running the seed again never undoes a site owner's decision
+            OrganisationApplication.objects.get_or_create(
+                user=host,
+                defaults={
+                    "kind": OrganisationApplication.Kind.STUDENT_GROUP,
+                    "official_channels": "Demo account: look up the official channels of the group yourself.",
+                    "contact_person": f"Demo contact for {name}",
+                },
+            )
+
+        for username in ADMINS:
+            self._user(
+                username, password,
+                email=f"{username.lower()}@example.com", is_staff=True, is_superuser=True,
+            )
+
+        username, own_password, name, bio = INFOGROEP
+        hosts[username] = self._user(
+            username, own_password,
+            first_name=name, bio=bio, email=f"{username.lower()}@example.com",
+            account_type=User.AccountType.HOST, email_verified=True,
+        )
+        OrganisationApplication.objects.update_or_create(
+            user=hosts[username],
+            defaults={
+                "kind": OrganisationApplication.Kind.CIRCLE,
+                "official_channels": "Demo account",
+                "contact_person": name,
+                "status": OrganisationApplication.Status.APPROVED,
+            },
+        )
+
         today = timezone.localdate()
         tz = timezone.get_current_timezone()
 
@@ -155,7 +259,7 @@ class Command(BaseCommand):
             )
             return event
 
-        for host, title, category, days, hour, duration, *rest in EVENTS + PAST_EVENTS:
+        for host, title, category, days, hour, duration, *rest in EVENTS + PAST_EVENTS + INFOGROEP_EVENTS:
             starts_at = timezone.make_aware(datetime.combine(today + timedelta(days=days), time(hour)), tz)
             save_event(host, title, category, starts_at, duration, *rest)
 
@@ -180,12 +284,79 @@ class Command(BaseCommand):
                 Attendance.objects.get_or_create(user=student, event=event)
                 created += 1
 
+        # demo_student's friends, a friend request and followed hosts, so "My connections" isn't empty
+        demo = User.objects.get(username="demo_student")
+        friends = [User.objects.get(username=name) for name in DEMO_FRIENDS]
+        for friend in friends:
+            if friendship_between(demo, friend) is None:
+                Friendship.objects.create(
+                    from_user=demo, to_user=friend,
+                    status=Friendship.Status.ACCEPTED, accepted_at=timezone.now(),
+                )
+        requester = User.objects.get(username=DEMO_FRIEND_REQUEST)
+        if friendship_between(demo, requester) is None:
+            Friendship.objects.create(from_user=requester, to_user=demo)
+        for username in DEMO_FOLLOWS:
+            Follow.objects.get_or_create(follower=demo, host=hosts[username])
+        # Friends say "I'm going" to the first upcoming events (1, 2 or 3 friends per event)
+        upcoming = Event.objects.filter(title__in=[e[1] for e in EVENTS]).order_by("starts_at")[:4]
+        for i, event in enumerate(upcoming):
+            for friend in friends[: i % len(friends) + 1]:
+                Attendance.objects.get_or_create(user=friend, event=event)
+
+        self._seed_friend_group(hosts)
+
+        # Part of the friend group follows Infogroep, and each goes to one of its events
+        infogroep = hosts[INFOGROEP[0]]
+        for username, title in INFOGROEP_FOLLOWERS.items():
+            member = User.objects.get(username=username)
+            Follow.objects.get_or_create(follower=member, host=infogroep)
+            Attendance.objects.get_or_create(user=member, event=Event.objects.get(title=title, host=infogroep))
+
         self.stdout.write(self.style.SUCCESS(
-            f"Seeded {len(circles)} circles, {len(hosts)} hosts, {len(STUDENTS)} students, "
-            f"{len(EVENTS) + len(PAST_EVENTS) + 1} events and {created} new check-ins.\n"
-            f"Demo password for every demo account: {password}\n"
+            f"Seeded {len(ADMINS)} admin(s), {len(circles)} circles, {len(hosts)} hosts (+{len(PENDING_HOSTS)} waiting for review), "
+            f"{len(STUDENTS)} students (+{len(FRIEND_GROUP)} in the friend group), "
+            f"{len(EVENTS) + len(PAST_EVENTS) + len(INFOGROEP_EVENTS) + 1} events and {created} new check-ins.\n"
+            f"Demo password for every demo account: {password} "
+            f"(the friend group {', '.join(FRIEND_GROUP)} uses the username as password, "
+            f"{INFOGROEP[0]} has its own password, see INFOGROEP)\n"
             f"Live event '{live.title}' check-in code: {live.checkin_code}"
         ))
+
+    def _seed_friend_group(self, hosts):
+        """FRIEND_GROUP: all friends with each other, 2 followed hosts, 3 events, 3 comments and 3 replies each."""
+        members = [self._user(name, name, email=f"{name.lower()}@example.com") for name in FRIEND_GROUP]
+
+        for i, member in enumerate(members):
+            for other in members[i + 1:]:
+                if friendship_between(member, other) is None:
+                    Friendship.objects.create(
+                        from_user=member, to_user=other,
+                        status=Friendship.Status.ACCEPTED, accepted_at=timezone.now(),
+                    )
+
+        upcoming = list(Event.objects.filter(title__in=[e[1] for e in EVENTS]).order_by("starts_at"))
+        comments = []
+        for i, member in enumerate(members):
+            for k in range(2):
+                Follow.objects.get_or_create(
+                    follower=member, host=hosts[FOLLOWABLE_HOSTS[(i + k) % len(FOLLOWABLE_HOSTS)]],
+                )
+            # Neighbours in the list share an event, so "Friends going" has something to show
+            events = [upcoming[(2 * i + k) % len(upcoming)] for k in range(3)]
+            for k, event in enumerate(events):
+                Attendance.objects.get_or_create(user=member, event=event)
+                text, _ = GROUP_CONVERSATIONS[3 * i + k]
+                comment, _ = Comment.objects.get_or_create(event=event, author=member, parent=None, body=text)
+                comments.append(comment)
+
+        # Comment number c (by member c // 3) gets its reply from one of the next 3 members,
+        # so every member replies to exactly 3 comments of the others
+        for c, comment in enumerate(comments):
+            author, k = divmod(c, 3)
+            replier = members[(author + k + 1) % len(members)]
+            _, reply = GROUP_CONVERSATIONS[c]
+            Comment.objects.get_or_create(event=comment.event, author=replier, parent=comment, body=reply)
 
     @staticmethod
     def _user(username, password, **fields):

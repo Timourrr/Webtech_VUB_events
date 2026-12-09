@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if query %}{{ query }} · {% endif %}Search | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+    <link rel="stylesheet" href="{% static 'social/social.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Search</h1>
+    {% if query and not too_short %}
+        <p>{{ hosts|length }} host{{ hosts|length|pluralize }} and {{ events|length }} upcoming event{{ events|length|pluralize }} for “{{ query }}”</p>
+    {% else %}
+        <p>Find events by their name, or by the name of the host</p>
+    {% endif %}
+</section>
+
+<div class="section search-page">
+    {% if not query or too_short %}
+        <p class="empty-state">
+            {% if too_short %}Type at least 2 characters.{% else %}Use the search bar at the top: try an event like “cantus” or a host like “InfoGroep”.{% endif %}
+        </p>
+    {% else %}
+        {% if hosts %}
+            <section class="search-section" aria-labelledby="hosts-heading">
+                <h2 id="hosts-heading">Hosts</h2>
+                <ul class="people-list search-results">
+                    {% for host in hosts %}
+                        <li class="person-row">
+                            {% include "social/_avatar.html" with person=host %}
+                            <div class="person-name">
+                                <a href="{{ host.get_absolute_url }}">{{ host.display_name }}</a>
+                                <span class="muted small">Host · {{ host.upcoming_count }} upcoming event{{ host.upcoming_count|pluralize }}</span>
+                            </div>
+                            {% if can_follow %}
+                                <div class="person-actions">
+                                    {% include "social/_follow_button.html" with person=host following=host.is_followed %}
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+        <section class="search-section" aria-labelledby="events-heading">
+            <h2 id="events-heading">Upcoming events</h2>
+            {% if events %}
+                <div class="event-grid">
+                    {% for event in events %}
+                        {% include "events/_event_card.html" %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-state">No upcoming events for “{{ query }}”. <a href="{% url 'event_list' %}">See all events on Discover</a>.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

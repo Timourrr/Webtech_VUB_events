@@ -14,8 +14,11 @@
             <meta itemprop="address" content="{{ event.address }}">
         </p>
         <p class="event-host" itemprop="organizer" itemscope itemtype="https://schema.org/Organization">
-            By <span itemprop="name">{{ event.host.display_name }}</span>
+            By <a href="{{ event.host.get_absolute_url }}" itemprop="url"><span itemprop="name">{{ event.host.display_name }}</span></a>
             {% if event.going_count %} · {{ event.going_count }} going{% endif %}
+            {% if event.friends_going %}
+                · <span class="friends-going" title="{{ event.friends_going }} friend{{ event.friends_going|pluralize }} going">{% include "social/_person_icon.html" %}{{ event.friends_going }}<span class="visually-hidden"> friend{{ event.friends_going|pluralize }} going</span></span>
+            {% endif %}
         </p>
     </div>
 </article>

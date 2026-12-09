@@ -14,6 +14,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from league.badges import badges_for
 from league.services import user_points
+from social.services import with_friends_going
 
 from .decorators import superaccount_required
 from .emails import needs_verification_email, notify_reviewers, send_review_decision, send_verification_email
@@ -122,7 +123,7 @@ def profile(request):
     now = timezone.now()
     context = {
         "form": form,
-        "going_upcoming": user.attending_events.filter(starts_at__gte=now).select_related("host"),
+        "going_upcoming": with_friends_going(user.attending_events.filter(starts_at__gte=now).select_related("host"), user),
         "going_past": user.attending_events.filter(starts_at__lt=now).select_related("host")[:10],
         "hosted": user.hosted_events.all() if user.is_host else None,
         "badges": badges_for(user),
