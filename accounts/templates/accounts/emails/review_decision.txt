@@ -1,0 +1,8 @@
+{% autoescape off %}Hi {{ application.user.display_name }},
+
+{% if application.is_approved %}Good news: we checked your organisation and approved your host account.{% if application.user.email_verified %} You can create events now.{% else %} Confirm your email address with the link we sent you, then you can create events.{% endif %}{% else %}We couldn't confirm that this account belongs to your organisation, so it can't host events. Think this is a mistake? Reply to this email and we'll have another look.{% endif %}
+
+Your profile: {{ link }}
+
+VUB Events
+{% endautoescape %}
