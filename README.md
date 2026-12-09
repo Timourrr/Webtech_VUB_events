@@ -19,6 +19,7 @@ Group project for the course **Web Technologies** (VUB, 2026–2027).
 - **Map:** Leaflet + OpenStreetMap
 - **Styling:** CSS
 - **Weather:** [Open-Meteo](https://open-meteo.com/) REST API (free, no API key)
+- **Routes:** [OSRM](https://project-osrm.org/) on `routing.openstreetmap.de` + [Nominatim](https://nominatim.org/) address search (free, no API key)
 
 ## Requirements
 
@@ -149,6 +150,19 @@ Stop the database with `docker compose stop`. Your data is kept for next time.
 - **Event pages** show how many of your friends are going (click to see who). Event cards show the number with a 👤 icon.
 - **Comments** can get replies. Replies stay one level deep: answering a reply adds it to the same thread.
 - `python manage.py seed_events` gives `demo_student` 3 friends, 1 open friend request and 2 followed hosts.
+
+## Routes to an event
+
+Every event page has a **Route to this event** card under the map: you never leave the site.
+
+- Choose how you travel (walk, bike, car) and where you start: your location, VUB Etterbeek, VUB Jette or a typed address.
+- The route is drawn in the map with the distance, the travel time and turn-by-turn steps (click a step to zoom to it).
+- Django calls the free services, not the browser (`events/routing.py`, endpoints `/api/events/<id>/route/` and `/api/geocode/`):
+  - [OSRM](https://project-osrm.org/) on `routing.openstreetmap.de` (FOSSGIS), the same router openstreetmap.org uses;
+  - [Nominatim](https://nominatim.org/) turns an address into coordinates.
+- Both are free and fair-use: results are cached, every call says who we are (User-Agent),
+  and addresses are only looked up when you press **Find** (max 1 per second, no search-as-you-type).
+- Public transport isn't included: there's no free public transport routing service without an API key.
 
 ## Everyday Workflow
 Every time you want to add a feature make a new branch. This is the easiest way to stay organised.

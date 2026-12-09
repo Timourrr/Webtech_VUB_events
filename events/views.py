@@ -15,7 +15,7 @@ from accounts.models import User
 from social.services import active_people, can_have_friends, followed_hosts, friend_ids, with_friends_going
 
 from .forms import CommentForm, EventFilterForm, EventForm
-from . import weather
+from . import routing, weather
 from .models import Attendance, Comment, Event
 
 
@@ -317,3 +317,33 @@ def api_weather(request):
 def api_event_weather(request, pk):
     event = get_object_or_404(Event, pk=pk)
     return JsonResponse(weather.forecasts([event])[event.pk])
+
+
+@require_GET
+def api_event_route(request, pk):
+    """Route to an event inside our map: /api/events/1/route/?from=50.8225,4.3955&mode=foot|bike|car"""
+    event = get_object_or_404(Event, pk=pk)
+    start = routing.parse_point(request.GET.get("from", ""))
+    mode = request.GET.get("mode", "foot")
+    if start is None:
+        return JsonResponse({"status": "error", "error": "from must be a position like 50.8225,4.3955"}, status=400)
+    if mode not in routing.MODES:
+        return JsonResponse({"status": "error", "error": f"mode must be one of: {', '.join(routing.MODES)}"}, status=400)
+    end = (float(event.latitude), float(event.longitude))
+    if routing.distance_km(start, end) > routing.MAX_DISTANCE_KM:
+        return JsonResponse({"status": "error", "error": "That start point is too far from the event."}, status=400)
+
+    result = routing.route(start, end, mode, destination=event.location_name)
+    return JsonResponse(result, status=503 if result["status"] == "unavailable" else 200)
+
+
+@require_GET
+def api_geocode(request):
+    """A typed start address → places: /api/geocode/?q=Flagey"""
+    query = " ".join(request.GET.get("q", "").split())[:120]
+    if len(query) < 3:
+        return JsonResponse({"status": "error", "error": "Type at least 3 characters."}, status=400)
+    places = routing.geocode(query)
+    if places is None:
+        return JsonResponse({"status": "unavailable", "results": []}, status=503)
+    return JsonResponse({"status": "ok", "results": places})

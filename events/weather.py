@@ -3,19 +3,15 @@
 https://open-meteo.com/en/docs
 Forecasts are cached per location so we don't call the API on every page view.
 """
-import json
 import logging
-import ssl
-import sys
 from datetime import timedelta
-from functools import cache as cached_once
 from urllib.error import URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
+
+from .http import get_json
 
 logger = logging.getLogger(__name__)
 
@@ -48,39 +44,16 @@ def _cache_key(point):
     return f"weather:{point[0]}:{point[1]}"
 
 
-@cached_once
-def _ssl_context():
-    """TLS settings for the API call.
-
-    On Windows, Python also trusts the "Intermediate Certification Authorities" store.
-    Some PCs still keep an old, expired copy of "ISRG Root X2" there, and Python then
-    rejects Open-Meteo's (valid) Let's Encrypt certificate as expired. So on Windows we
-    trust only the real root certificates; the server sends the intermediates itself.
-    Certificates are still fully checked (expiry, hostname, chain).
-    """
-    if sys.platform != "win32":
-        return ssl.create_default_context()
-    server_auth = ssl.Purpose.SERVER_AUTH.oid
-    roots = [
-        ssl.DER_cert_to_PEM_cert(der)
-        for der, encoding, trust in ssl.enum_certificates("ROOT")
-        if encoding == "x509_asn" and (trust is True or server_auth in trust)
-    ]
-    return ssl.create_default_context(cadata="".join(roots))
-
-
 def _fetch(points):
-    """One API call for several locations. Returns {point: hourly-dict}."""
-    params = urlencode({
+    """One API call for several locations. Returns {point: hourly-dict}.
+    (events/http.py has the TLS fix for Windows.)"""
+    data = get_json(API_URL, {
         "latitude": ",".join(str(p[0]) for p in points),
         "longitude": ",".join(str(p[1]) for p in points),
         "hourly": HOURLY,
         "timezone": settings.TIME_ZONE,
         "forecast_days": FORECAST_DAYS,
-    })
-    request = Request(f"{API_URL}?{params}", headers={"User-Agent": "VUB-Events student project"})
-    with urlopen(request, timeout=6, context=_ssl_context()) as response:
-        data = json.load(response)
+    }, timeout=6)
     if isinstance(data, dict):  # a single location is returned as an object, several as a list
         data = [data]
     return {point: item["hourly"] for point, item in zip(points, data)}
