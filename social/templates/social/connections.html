@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My connections | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+    <link rel="stylesheet" href="{% static 'social/social.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>My connections</h1>
+    <p>{{ friends|length }} friend{{ friends|length|pluralize }} · following {{ hosts|length }} host{{ hosts|length|pluralize }}</p>
+</section>
+
+<div class="section">
+    <div class="info-card people-search">
+        <h2>Find people</h2>
+        <form method="get" class="search-form" role="search">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <label for="people-search" class="visually-hidden">Name or username</label>
+            <input type="search" id="people-search" name="q" value="{{ query }}" minlength="2" maxlength="50" required
+                   placeholder="Search students to add as friends, or hosts to follow…" autocomplete="off">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+        {% if search_too_short %}<small class="field-error">Type at least 2 characters.</small>{% endif %}
+
+        {% if results %}
+            <ul class="people-list search-results">
+                {% for result in results %}
+                    <li class="person-row">
+                        {% include "social/_avatar.html" with person=result.person %}
+                        <div class="person-name">
+                            <a href="{{ result.person.get_absolute_url }}">{{ result.person.display_name }}</a>
+                            <span class="muted small">{% if result.person.is_host %}Host{% else %}Student{% endif %}</span>
+                        </div>
+                        <div class="person-actions">
+                            {% if result.person.is_host %}
+                                {% include "social/_follow_button.html" with person=result.person following=result.following %}
+                            {% else %}
+                                {% include "social/_friend_actions.html" with person=result.person state=result.state %}
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif query and not search_too_short %}
+            <p class="muted small">Nobody found for “{{ query }}”.</p>
+        {% endif %}
+    </div>
+
+<div class="profile-grid{% if not incoming and not outgoing %} no-aside{% endif %}">
+    {% if incoming or outgoing %}
+    <aside>
+        {% if incoming %}
+            <div class="info-card requests-card">
+                <h2>Friend requests ({{ incoming|length }})</h2>
+                <ul class="people-list">
+                    {% for request_ in incoming %}
+                        <li class="person-row">
+                            {% include "social/_avatar.html" with person=request_.from_user %}
+                            <a href="{{ request_.from_user.get_absolute_url }}">{{ request_.from_user.display_name }}</a>
+                            <div class="person-actions">
+                                {% include "social/_friend_actions.html" with person=request_.from_user state="received" %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if outgoing %}
+            <div class="info-card">
+                <h2>Requests you sent</h2>
+                <ul class="people-list">
+                    {% for request_ in outgoing %}
+                        <li class="person-row">
+                            {% include "social/_avatar.html" with person=request_.to_user %}
+                            <a href="{{ request_.to_user.get_absolute_url }}">{{ request_.to_user.display_name }}</a>
+                            <div class="person-actions">
+                                {% include "social/_friend_actions.html" with person=request_.to_user state="sent" %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    </aside>
+    {% endif %}
+
+    <div>
+        <nav class="review-tabs connection-tabs" aria-label="Connection tabs">
+            <a href="?tab=friends" class="btn btn-small {% if tab == 'friends' %}btn-primary{% else %}btn-outline{% endif %}"
+               {% if tab == 'friends' %}aria-current="page"{% endif %}>Friends go ({{ tab_counts.friends }})</a>
+            <a href="?tab=hosts" class="btn btn-small {% if tab == 'hosts' %}btn-primary{% else %}btn-outline{% endif %}"
+               {% if tab == 'hosts' %}aria-current="page"{% endif %}>Hosts organise ({{ tab_counts.hosts }})</a>
+        </nav>
+
+        {% if tab == "friends" %}
+            <section>
+                <h2>My friends</h2>
+                {% if friends %}
+                    <ul class="people-inline">
+                        {% for friend in friends %}<li><a href="{{ friend.get_absolute_url }}">{{ friend.display_name }}</a></li>{% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">You haven't added friends yet. Search for classmates with <strong>Find people</strong> above.</p>
+                {% endif %}
+            </section>
+
+            <section>
+                <h2>Events your friends go to</h2>
+                {% if events %}
+                    <div class="event-grid">
+                        {% for event in events %}
+                            <div class="card-with-note">
+                                {% include "events/_event_card.html" %}
+                                <p class="card-note">{% include "social/_person_icon.html" %}
+                                    {% for friend in event.friends %}<a href="{{ friend.get_absolute_url }}">{{ friend.display_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+                                    going</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">None of your friends said “I'm going” to an upcoming event yet.</p>
+                {% endif %}
+            </section>
+        {% else %}
+            <section>
+                <h2>Hosts I follow</h2>
+                {% if hosts %}
+                    <ul class="people-inline">
+                        {% for host in hosts %}<li><a href="{{ host.get_absolute_url }}">{{ host.display_name }}</a></li>{% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">You don't follow any hosts yet. Open a host's page (click their name on an event) and press <strong>Follow</strong>.</p>
+                {% endif %}
+            </section>
+
+            <section>
+                <h2>Events by hosts you follow</h2>
+                {% if events %}
+                    <div class="event-grid">
+                        {% for event in events %}{% include "events/_event_card.html" %}{% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">No upcoming events from the hosts you follow.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'social/social.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ person.display_name }} | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+    <link rel="stylesheet" href="{% static 'social/social.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header person-header">
+    <div class="person-heading">
+        {% include "social/_avatar.html" %}
+        <div>
+            <h1>{{ person.display_name }}</h1>
+            <p>
+                {% if person.is_host %}Host{% if person.is_organisation %} · organisation{% endif %}{% else %}Student{% endif %}
+                {% if person.is_organisation and person.is_verified %} · ✔ verified organisation
+                {% elif person.has_vub_badge %} · <span class="vub-badge" title="Confirmed VUB email address">✔ VUB</span>{% endif %}
+                {% if person.circle %} · <span class="circle-chip" style="background: {{ person.circle.color }}">{{ person.circle.short_name }}</span>{% endif %}
+            </p>
+        </div>
+    </div>
+</section>
+
+<div class="section profile-grid">
+    <aside>
+        <div class="info-card">
+            <dl class="person-stats">
+                {% if person.is_host %}
+                    <div><dt>Followers</dt><dd>{{ follower_count }}</dd></div>
+                    <div><dt>Upcoming events</dt><dd>{{ upcoming|length }}</dd></div>
+                {% else %}
+                    <div><dt>Friends</dt><dd>{{ friend_count }}</dd></div>
+                {% endif %}
+            </dl>
+            {% if person.bio %}<p>{{ person.bio|linebreaksbr }}</p>{% endif %}
+            <p class="muted small">Member since {{ person.date_joined|date:"F Y" }}</p>
+
+            <div class="person-actions">
+                {% if is_self %}
+                    <a href="{% url 'profile' %}" class="btn btn-outline btn-small">Edit my profile</a>
+                    {% if not person.is_host %}<a href="{% url 'connections' %}" class="btn btn-outline btn-small">My connections</a>{% endif %}
+                {% elif person.is_host and not person.can_host and not is_following %}
+                    <p class="muted small">This host isn't checked yet, so it can't be followed.</p>
+                {% elif person.is_host %}
+                    {% if can_follow %}
+                        {% include "social/_follow_button.html" with following=is_following %}
+                    {% elif not user.is_authenticated %}
+                        <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-small">Log in to follow</a>
+                    {% endif %}
+                {% elif friend_state %}
+                    {% include "social/_friend_actions.html" with state=friend_state %}
+                {% elif not user.is_authenticated %}
+                    <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-small">Log in to add as a friend</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if not person.is_host and can_see_more %}
+            <div class="info-card">
+                <h2>Friends ({{ friend_count }})</h2>
+                {% if friends %}
+                    <ul class="people-list">
+                        {% for friend in friends %}
+                            <li class="person-row">
+                                {% include "social/_avatar.html" with person=friend %}
+                                <a href="{{ friend.get_absolute_url }}">{{ friend.display_name }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">No friends yet.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </aside>
+
+    <div>
+        {% if person.is_host %}
+            <section>
+                <h2>Organises</h2>
+                {% if upcoming %}
+                    <div class="event-grid">
+                        {% for event in upcoming %}{% include "events/_event_card.html" %}{% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">No upcoming events right now.</p>
+                {% endif %}
+            </section>
+            {% if past %}
+                <section>
+                    <h2>Earlier events</h2>
+                    <div class="event-grid">
+                        {% for event in past %}{% include "events/_event_card.html" %}{% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        {% elif can_see_more %}
+            <section>
+                <h2>{% if is_self %}I'm going to{% else %}{{ person.display_name }} is going to{% endif %}</h2>
+                {% if going %}
+                    <div class="event-grid">
+                        {% for event in going %}{% include "events/_event_card.html" %}{% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">No upcoming events yet.</p>
+                {% endif %}
+            </section>
+        {% else %}
+            <div class="info-card locked-card">
+                <span class="locked-icon" aria-hidden="true">🔒</span>
+                <h2>Only for friends</h2>
+                <p>Become friends with {{ person.display_name }} to see which events they're going to and who their friends are.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'social/social.js' %}"></script>
+{% endblock %}

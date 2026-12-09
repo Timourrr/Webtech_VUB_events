@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import RegexValidator
 from django.db import models
+from django.urls import reverse
 
 
 class Circle(models.Model):
@@ -40,6 +41,11 @@ class User(AbstractUser):
         return self.account_type == self.AccountType.HOST
 
     @property
+    def account_label(self):
+        """Short name of the account type for pages ("Student (join events)" is for the register form)."""
+        return "Host" if self.is_host else "Student"
+
+    @property
     def is_organisation(self):
         """Hosts that signed up as a circle, student group or other organisation."""
         return self.is_host and hasattr(self, "organisation_application")
@@ -76,6 +82,10 @@ class User(AbstractUser):
     def display_name(self):
         """Hosts (student circles) show their full name, students their username."""
         return self.get_full_name() or self.username
+
+    def get_absolute_url(self):
+        """The public page: friends for students, organised events for hosts (social app)."""
+        return reverse("user_page", args=[self.username])
 
 
 class OrganisationApplication(models.Model):

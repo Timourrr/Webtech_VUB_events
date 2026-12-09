@@ -1,0 +1,8 @@
+{# Author line + text of one comment or reply (the <li> with its microdata is in event_detail.html). #}
+<p class="comment-meta">
+    <a href="{{ comment.author.get_absolute_url }}" class="comment-author"><strong itemprop="author">{{ comment.author.display_name }}</strong></a>
+    {% if comment.author.has_vub_badge %}<span class="vub-badge" title="Confirmed VUB email address">✔ VUB</span>{% endif %}
+    {% if comment.author_id == event.host_id %}<span class="event-tag">Host</span>{% endif %}
+    · <time datetime="{{ comment.created_at|date:'c' }}" itemprop="dateCreated">{{ comment.created_at|timesince }} ago</time>
+</p>
+<p itemprop="text">{{ comment.body|linebreaksbr }}</p>
