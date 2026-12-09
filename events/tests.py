@@ -91,3 +91,117 @@ class SeedTests(TestCase):
         call_command("seed_events", stdout=StringIO())
         for username in ("wk_vub", "pk_vub", "tk_vub", "vub_sport"):
             self.assertTrue(User.objects.get(username=username).can_host, username)
+
+
+class ShareTests(TestCase):
+    def setUp(self):
+        host = make_user("wk", account_type="host", email_verified=True, application="approved",
+                         first_name="Wetenschappelijke Kring")
+        self.event = make_event(host, price=8)
+        self.response = self.client.get(reverse("event_detail", args=[self.event.pk]))
+        self.url = f"http://testserver{self.event.get_absolute_url()}"
+
+    def test_link_preview_shows_the_event(self):
+        self.assertContains(self.response, '<meta property="og:title" content="Openingscantus">', html=True)
+        self.assertContains(self.response, f'<meta property="og:url" content="{self.url}">', html=True)
+        self.assertContains(self.response, '<meta name="twitter:card" content="summary_large_image">', html=True)
+        description = self.response.context["share_description"]
+        for part in ("Kultuurkaffee", "€8", "By Wetenschappelijke Kring", "Zingen tot laat."):
+            self.assertIn(part, description)
+
+    def test_preview_image_is_an_absolute_link_that_exists(self):
+        self.assertContains(self.response, "http://testserver/static/events/images/share-card.jpg")
+        from django.contrib.staticfiles import finders
+        self.assertIsNotNone(finders.find("events/images/share-card.jpg"))
+
+    def test_share_links_for_whatsapp_and_x(self):
+        encoded = "http%3A%2F%2Ftestserver%2Fevents%2F" + str(self.event.pk) + "%2F"
+        self.assertContains(self.response, f"https://wa.me/?text=")
+        self.assertContains(self.response, f"%0A{encoded}")
+        self.assertContains(self.response, f"https://x.com/intent/post?text=")
+        self.assertContains(self.response, f"url={encoded}")
+        self.assertContains(self.response, 'data-share="instagram"')
+        self.assertContains(self.response, 'data-share="copy"')
+
+    def test_other_pages_get_the_general_preview(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, '<meta property="og:title" content="VUB Events">', html=True)
+
+
+class SearchTests(TestCase):
+    def setUp(self):
+        self.infogroep = make_user("InfoGroep", account_type="host", email_verified=True,
+                                   application="approved", first_name="InfoGroep")
+        self.waiting = make_user("info_waiting", account_type="host", email_verified=True,
+                                 application="pending", first_name="Info Waiting")
+        self.hackathon = make_event(self.infogroep, title="Hackathon")
+        self.cantus = make_event(self.infogroep, title="Openingscantus")
+        self.past = make_event(self.infogroep, title="Old Hackathon", starts_at=timezone.now() - timedelta(days=3))
+
+    def search(self, q):
+        return self.client.get(reverse("search"), {"q": q})
+
+    def test_host_name_finds_the_host_and_its_upcoming_events(self):
+        response = self.search("infogr")
+        self.assertEqual(response.context["hosts"], [self.infogroep])
+        self.assertCountEqual(response.context["events"], [self.hackathon, self.cantus])
+
+    def test_words_with_a_space_still_find_the_host(self):
+        self.assertEqual(self.search("info groep").context["hosts"], [self.infogroep])
+
+    def test_event_title_finds_only_that_event(self):
+        response = self.search("hackath")
+        self.assertEqual(response.context["events"], [self.hackathon])
+        self.assertEqual(response.context["hosts"], [])
+
+    def test_hosts_waiting_for_review_are_not_shown(self):
+        self.assertNotIn(self.waiting, self.search("info").context["hosts"])
+
+    def test_too_short_query_shows_no_results(self):
+        response = self.search("i")
+        self.assertTrue(response.context["too_short"])
+        self.assertEqual(response.context["events"], [])
+
+    def test_search_bar_is_on_every_page(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, f'action="{reverse("search")}"')
+
+
+class CommentReplyTests(TestCase):
+    def setUp(self):
+        self.event = make_event(make_user("wk", account_type="host", email_verified=True, application="approved"))
+        self.anna = make_user("anna")
+        self.comment = Comment.objects.create(event=self.event, author=self.anna, body="Is er een codex nodig?")
+        self.client.force_login(make_user("bert"))
+
+    def reply(self, reply_to, body="Ja, breng hem mee!", event=None):
+        url = reverse("event_detail", args=[(event or self.event).pk])
+        return self.client.post(url, {"body": body, "reply_to": reply_to})
+
+    def test_reply_is_saved_under_the_comment(self):
+        response = self.reply(self.comment.pk)
+        reply = Comment.objects.get(parent=self.comment)
+        self.assertRedirects(response, f"{self.event.get_absolute_url()}#comment-{reply.pk}", fetch_redirect_response=False)
+        page = self.client.get(self.event.get_absolute_url())
+        self.assertEqual(list(page.context["comments"]), [self.comment])  # replies aren't top comments
+        self.assertEqual(page.context["comment_count"], 2)
+        self.assertContains(page, "Ja, breng hem mee!")
+
+    def test_reply_to_a_reply_stays_in_the_same_thread(self):
+        first = Comment.objects.create(event=self.event, author=self.anna, body="Ja!", parent=self.comment)
+        self.reply(first.pk, body="Top, dank je")
+        self.assertEqual(Comment.objects.get(body="Top, dank je").parent, self.comment)
+
+    def test_cannot_reply_to_a_comment_of_another_event(self):
+        other = make_event(self.event.host, title="TD")
+        self.reply(self.comment.pk, event=other)
+        self.assertFalse(Comment.objects.filter(event=other).exists())
+        self.reply(999999)
+        self.assertEqual(Comment.objects.count(), 1)
+
+    def test_invalid_reply_keeps_the_text_in_its_own_form(self):
+        response = self.reply(self.comment.pk, body="x")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["reply_to_id"], self.comment.pk)
+        self.assertIn("body", response.context["reply_form"].errors)
+        self.assertFalse(response.context["comment_form"].is_bound)

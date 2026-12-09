@@ -19,5 +19,6 @@ class EventAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ("event", "author", "created_at")
+    list_display = ("event", "author", "parent", "created_at")
     search_fields = ("body", "author__username", "event__title")
+    raw_id_fields = ("parent",)

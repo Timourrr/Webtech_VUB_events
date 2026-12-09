@@ -1,0 +1,137 @@
+/* ---------- Public user pages and My connections ---------- */
+
+.person-heading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    text-align: left;
+}
+
+.person-header .avatar {
+    width: 4rem;
+    height: 4rem;
+    font-size: 1.8rem;
+    border: 3px solid #ffffff;
+}
+
+.avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--vub-blue);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.avatar-host { border-radius: 10px; background: var(--vub-orange); }
+
+.person-stats {
+    display: flex;
+    gap: 2rem;
+    margin: 0 0 1rem;
+}
+
+.person-stats dt { color: var(--text-muted); font-size: 0.85rem; }
+.person-stats dd { margin: 0; color: var(--vub-blue); font-size: 1.8rem; font-weight: 700; }
+
+.person-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.person-actions form { margin: 0; }
+.friend-status { color: var(--success); font-weight: 700; font-size: 0.85rem; }
+
+.people-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.person-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.person-row > a,
+.person-name a {
+    color: var(--vub-blue);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.person-row > a:hover,
+.person-name a:hover { text-decoration: underline; }
+
+.person-name { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.person-row .person-actions { margin: 0 0 0 auto; }
+
+/* Find people: a full-width search bar above the tabs */
+.people-search { margin-bottom: 2rem; }
+.people-search h2 { margin-bottom: 0.75rem; }
+
+.profile-grid.no-aside { grid-template-columns: 1fr; }
+
+/* "Friends go" / "Hosts organise": a little lower, with some room above */
+.connection-tabs { margin-top: 1rem; }
+
+.search-results {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 0.75rem 2rem;
+}
+
+.search-form { display: flex; gap: 0.5rem; }
+
+.search-form input[type=search] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 1rem;
+}
+
+.search-form input[type=search]:focus {
+    outline: none;
+    border-color: var(--vub-blue);
+    box-shadow: 0 0 0 3px rgba(0, 51, 153, 0.15);
+}
+
+.search-results { margin-top: 1rem; }
+
+.requests-card { border-top: 4px solid var(--vub-orange); }
+
+.locked-card { text-align: center; }
+.locked-icon { font-size: 2rem; }
+
+/* Friends tab: who goes, under each card */
+.card-with-note { display: flex; flex-direction: column; }
+.card-with-note .event-card { flex: 1; }
+
+.card-note {
+    margin: 0;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: #e8eefb;
+    color: var(--vub-blue);
+    font-size: 0.85rem;
+}
+
+.card-note a { color: inherit; font-weight: 700; }
+
+@media (max-width: 600px) {
+    .person-heading { flex-direction: column; text-align: center; }
+    .person-row .person-actions { margin-left: 0; }
+}

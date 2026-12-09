@@ -1,0 +1,46 @@
+{# Share an event. Needs: share_url, share_text, share_title (events.views.share_info).                #}
+{# WhatsApp and X work as plain links; Instagram and Copy link need share.js (Instagram has no share link). #}
+<details class="share-menu" data-url="{{ share_url }}" data-title="{{ share_title }}" data-text="{{ share_text }}">
+    <summary class="btn btn-secondary btn-small">
+        <svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line>
+        </svg>
+        Share
+    </summary>
+    <ul class="share-options">
+        <li>
+            <button type="button" data-share="instagram">
+                <span class="share-logo share-instagram" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle class="dot" cx="17.3" cy="6.7" r="1"></circle></svg>
+                </span>
+                Instagram
+            </button>
+        </li>
+        <li>
+            <a href="https://wa.me/?text={{ share_text|urlencode:'' }}%0A{{ share_url|urlencode:'' }}" target="_blank" rel="noopener">
+                <span class="share-logo share-whatsapp" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z"></path><path class="fill" d="M9 7.6c.3 0 .5 0 .7.5l.8 1.9c.1.3 0 .5-.1.7l-.6.7c-.1.1-.2.3-.1.5.5.9 1.2 1.7 2 2.3.6.4 1 .6 1.4.8.2.1.4 0 .5-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.3.1.4.3.4.5 0 .6-.3 1.3-.8 1.6-.6.4-1.4.6-2.4.3a9.8 9.8 0 0 1-5.4-4.7c-.6-1.1-.6-2.2 0-3 .3-.5.7-.8 1-.9z"></path></svg>
+                </span>
+                WhatsApp
+            </a>
+        </li>
+        <li>
+            <a href="https://x.com/intent/post?text={{ share_text|urlencode:'' }}&amp;url={{ share_url|urlencode:'' }}" target="_blank" rel="noopener">
+                <span class="share-logo share-x" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path class="fill" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"></path></svg>
+                </span>
+                X
+            </a>
+        </li>
+        <li>
+            <button type="button" data-share="copy">
+                <span class="share-logo share-link" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>
+                </span>
+                Copy link
+            </button>
+        </li>
+    </ul>
+</details>
+<p class="share-status" role="status" aria-live="polite"></p>
