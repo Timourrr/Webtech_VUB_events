@@ -23,10 +23,11 @@
                 <li><a href="{% url 'event_list' %}">Discover</a></li>
                 <li><a href="{% url 'leaderboard' %}">Kringpunten</a></li>
                 {% if user.is_authenticated %}
-                    {% if user.is_host %}
+                    {% if user.can_host %}
                         <li><a href="{% url 'event_create' %}" class="nav-cta">+ Host an event</a></li>
                     {% endif %}
                     {% if not user.is_host %}<li><a href="{% url 'checkin' %}">Check in</a></li>{% endif %}
+                    {% if user.is_staff %}<li><a href="{% url 'review_list' %}">Review{% if pending_reviews %} ({{ pending_reviews }}){% endif %}</a></li>{% endif %}
                     <li><a href="{% url 'profile' %}">My events</a></li>
                     <li>
                         <form method="post" action="{% url 'logout' %}">
@@ -41,6 +42,10 @@
             </ul>
         </nav>
     </header>
+
+    {% if user.is_authenticated and user.is_host and not user.can_host %}
+        {% include "accounts/_status_banner.html" %}
+    {% endif %}
 
     {% if messages %}
         <div class="messages" role="status">

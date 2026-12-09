@@ -119,6 +119,22 @@ Open <http://127.0.0.1:8000>.
 Stop the server with `Ctrl+C` and leave the virtual environment with `deactivate`.
 Stop the database with `docker compose stop`. Your data is kept for next time.
 
+## Accounts and verification
+
+| Account | Email | Check | Active |
+|---|---|---|---|
+| Student | any address | none; confirming a `@vub.be` address gives the ✔ VUB badge | right away |
+| Host, individual | must be `@vub.be` | confirmation link | after the link |
+| Host, organisation (circle, student group, other) | any address | confirmation link + review by a site owner through an official channel | after the link and the approval |
+
+"Active" means joining events, commenting and checking in. Active hosts can also create events.
+
+- **Emails are printed in the terminal** where `runserver` runs, so you can click the links locally.
+  To send real emails later, set `EMAIL_URL` in `.env` (see `.env.example`).
+- **Site owners** review organisations on <http://127.0.0.1:8000/accounts/review/>.
+  Make yourself one with `python manage.py createsuperuser` (give it an email address to get the review emails).
+- No ID documents are stored.
+
 ## Everyday Workflow
 Every time you want to add a feature make a new branch. This is the easiest way to stay organised.
 - Create a branch for every task:

@@ -223,6 +223,35 @@ nav.topbar form { margin: 0; }
 .message-success { background: #e7f6ec; color: #116530; }
 .message-error { background: #fdecea; color: var(--error); }
 
+/* ---------- Host not active yet (accounts/_status_banner.html) ---------- */
+.status-banner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem 1rem;
+	padding: 0.75rem 1rem;
+	background: #fff4e5;
+	border-bottom: 3px solid var(--vub-orange);
+	text-align: center;
+}
+
+.status-banner p { margin: 0; }
+.status-banner form { margin: 0; }
+
+/* ✔ VUB: a confirmed @vub.be address */
+.vub-badge {
+	display: inline-block;
+	padding: 0.05rem 0.45rem;
+	border-radius: 999px;
+	background: var(--vub-blue);
+	color: #ffffff;
+	font-size: 0.75rem;
+	font-weight: 700;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+
 @keyframes slide-in {
 	from { opacity: 0; transform: translateY(-8px); }
 	to { opacity: 1; transform: none; }

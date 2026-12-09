@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Check your mailbox | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'accounts/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card auth-card--wide">
+        <h1>Check your mailbox</h1>
+        <p class="auth-subtitle">We sent a link to <strong>{{ user.email }}</strong></p>
+
+        {% if user.is_organisation %}
+            <ol class="auth-steps">
+                <li>Click the link to confirm your email address.</li>
+                <li>One of us checks your organisation through its official channels. We may contact you there.</li>
+                <li>We email you when it's approved. Then you can create events.</li>
+            </ol>
+        {% else %}
+            <p>Click the link to confirm your VUB address. Then your host account is active and you can create events.</p>
+        {% endif %}
+
+        <form method="post" action="{% url 'resend_verification' %}">
+            {% csrf_token %}
+            <button type="submit" class="auth-button">Send the link again</button>
+        </form>
+        <p class="auth-switch">Wrong address? Change it on <a href="{% url 'profile' %}">your profile</a>.</p>
+    </div>
+</section>
+{% endblock %}
