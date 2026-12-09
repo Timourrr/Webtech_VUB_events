@@ -192,6 +192,18 @@ class RouteTests(TestCase):
         self.assertNotContains(response, "openstreetmap.org/directions")
 
 
+class FaviconTests(TestCase):
+    def test_every_page_has_the_vub_tab_icon(self):
+        response = self.client.get(reverse("event_list"))
+        self.assertContains(response, 'rel="icon" href="/static/favicon/favicon.ico')
+        self.assertContains(response, 'rel="apple-touch-icon"')
+
+    def test_favicon_ico_at_the_root_points_to_the_icon(self):
+        response = self.client.get("/favicon.ico")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("/static/favicon/favicon.ico"))
+
+
 class ShareTests(TestCase):
     def setUp(self):
         host = make_user("wk", account_type="host", email_verified=True, application="approved",
