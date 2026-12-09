@@ -6,6 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}VUB Events{% endblock %}</title>
 
+    {# Tab icon: the VUB logo (static/favicon/). apple-touch-icon is for "Add to Home Screen" on iPhone #}
+    <link rel="icon" href="{% static 'favicon/favicon.ico' %}" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="{% static 'favicon/icon-192.png' %}" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="{% static 'favicon/apple-touch-icon.png' %}">
+
     {# Link preview when someone pastes a link in WhatsApp, X, Instagram DMs, Messenger, Teams... #}
     {# Event pages fill share_title / share_description / share_url (events.views.share_info) #}
     {% firstof share_title "VUB Events" as og_title %}
