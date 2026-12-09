@@ -1,0 +1,9 @@
+{# Follow / unfollow a host. Needs: person (the host), following (bool). #}
+<form method="post" action="{% url 'follow_toggle' person.username %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if following %}
+        <button type="submit" class="btn btn-going btn-small" aria-pressed="true">✔ Following</button>
+    {% else %}
+        <button type="submit" class="btn btn-primary btn-small" aria-pressed="false">+ Follow</button>
+    {% endif %}
+</form>
