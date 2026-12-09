@@ -1,8 +1,9 @@
-/* Event detail: location map and AJAX "I'm going" button. */
+/* Event detail: location map with routing, and AJAX "I'm going" button. */
 (function () {
     const event = JSON.parse(document.getElementById("event-data").textContent);
     const map = VubMap.createMap("map", { center: [event.latitude, event.longitude], zoom: 15 });
     VubMap.addEventMarkers(map, [event]);
+    VubRoute.attach(map, document.getElementById("route"));  // route.js
 
     loadWeather();
     setupFullscreenCode();
