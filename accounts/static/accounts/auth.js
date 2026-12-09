@@ -4,7 +4,7 @@
     const form = document.querySelector(".auth-form");
     if (!form) return;
 
-    const fields = form.querySelectorAll("input:not([type=hidden]), select");
+    const fields = form.querySelectorAll("input:not([type=hidden]), select, textarea");
 
     function messageFor(input) {
         const v = input.validity;
@@ -53,6 +53,48 @@
         };
         p1.addEventListener("input", checkMatch);
         p2.addEventListener("input", checkMatch);
+    }
+
+    // ---------- Register: only show the fields this kind of account needs ----------
+    const accountType = document.getElementById("id_account_type");
+    const hostKind = document.getElementById("id_host_kind");
+    const orgKind = document.getElementById("id_organisation_kind");
+    if (accountType && hostKind && orgKind) {
+        const row = (name) => form.querySelector(`[data-field="${name}"]`);
+        const inputOf = (name) => row(name)?.querySelector("input, select, textarea");
+        const ORG_FIELDS = ["organisation_name", "organisation_kind", "official_channels", "contact_person"];
+        const circleLabel = form.querySelector('label[for="id_circle"]');
+        const circleHelp = row("circle")?.querySelector(".helptext");
+        const STUDENT_CIRCLE_HELP = circleHelp?.textContent;
+        const emailHelp = row("email")?.querySelector(".helptext");
+        const EMAIL_HELP = {
+            student: "Students: a confirmed VUB address gives you the ✔ VUB badge.",
+            individual: "Use your VUB address (firstname.lastname@vub.be): we send you a link to activate your account.",
+            organisation: "Use your organisation's official address if it has one.",
+        };
+
+        // Hidden fields must not be required, or the browser refuses to submit the form
+        function toggle(name, visible, required) {
+            row(name).hidden = !visible;
+            const input = inputOf(name);
+            if (input) input.required = visible && required;
+        }
+
+        function update() {
+            const host = accountType.value === "host";
+            const organisation = host && hostKind.value === "organisation";
+            const circle = organisation && orgKind.value === "circle";
+
+            toggle("host_kind", host, true);
+            ORG_FIELDS.forEach((name) => toggle(name, organisation, true));
+            toggle("circle", !host || circle, circle);   // students: optional, circles: which one
+            if (circleLabel) circleLabel.textContent = circle ? "Which circle are you?" : "My student circle (optional)";
+            if (circleHelp) circleHelp.textContent = circle ? "The circle this account speaks for." : STUDENT_CIRCLE_HELP;
+            if (emailHelp) emailHelp.textContent = EMAIL_HELP[organisation ? "organisation" : host ? "individual" : "student"];
+        }
+
+        [accountType, hostKind, orgKind].forEach((select) => select.addEventListener("change", update));
+        update();
     }
 
     // ---------- AJAX: is the username still available? ----------

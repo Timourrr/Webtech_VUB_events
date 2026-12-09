@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Review {{ application.user.display_name }} | VUB Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/style.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>{{ application.user.display_name }}</h1>
+    <p>{{ application.get_kind_display }} · {{ application.get_status_display }}</p>
+</section>
+
+<div class="section profile-grid">
+    <aside>
+        <div class="info-card">
+            <h2>What they told us</h2>
+            <dl class="details">
+                <dt>Username</dt><dd>{{ application.user.username }}</dd>
+                <dt>Type</dt><dd>{{ application.get_kind_display }}</dd>
+                {% if application.user.circle %}<dt>Circle</dt><dd>{{ application.user.circle }}</dd>{% endif %}
+                <dt>Contact</dt><dd>{{ application.contact_person }}</dd>
+                <dt>Email</dt><dd>{{ application.user.email }}</dd>
+                <dt>Official channels</dt><dd>{{ application.official_channels|urlize|linebreaksbr }}</dd>
+                <dt>Applied</dt><dd>{{ application.created_at|date:"j M Y, H:i" }}</dd>
+                {% if application.reviewed_by %}
+                    <dt>Last review</dt><dd>{{ application.get_status_display }} by {{ application.reviewed_by.username }} on {{ application.reviewed_at|date:"j M Y" }}</dd>
+                {% endif %}
+            </dl>
+        </div>
+        <p><a href="{% url 'review_list' %}">← All organisations</a></p>
+    </aside>
+
+    <div>
+        {% if not application.user.email_verified %}
+            <p class="message message-error">They haven't confirmed their email address yet. You can already review them: they can host once both are done.</p>
+        {% endif %}
+
+        <div class="info-card">
+            <h2>How to check</h2>
+            <ol class="review-steps">
+                <li>Look up the organisation's official channel yourself: their website, the list of circles recognised by the Studentenraad, their Instagram account. Don't only trust the links above.</li>
+                <li>Ask them through that channel whether they made this account.</li>
+                <li>Write down how you checked, then approve or reject.</li>
+            </ol>
+        </div>
+
+        <form method="post" class="info-card">
+            {% csrf_token %}
+            {% include "events/_field.html" with field=form.review_note %}
+            {% if form.decision.errors %}<p class="field-error">Choose approve or reject.</p>{% endif %}
+            <div class="form-actions">
+                <button type="submit" name="decision" value="approved" class="btn btn-primary">Approve</button>
+                <button type="submit" name="decision" value="rejected" class="btn btn-outline">Reject</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
