@@ -3,16 +3,15 @@
 https://open-meteo.com/en/docs
 Forecasts are cached per location so we don't call the API on every page view.
 """
-import json
 import logging
 from datetime import timedelta
 from urllib.error import URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
+
+from .http import get_json
 
 logger = logging.getLogger(__name__)
 
@@ -46,17 +45,15 @@ def _cache_key(point):
 
 
 def _fetch(points):
-    """One API call for several locations. Returns {point: hourly-dict}."""
-    params = urlencode({
+    """One API call for several locations. Returns {point: hourly-dict}.
+    (events/http.py has the TLS fix for Windows.)"""
+    data = get_json(API_URL, {
         "latitude": ",".join(str(p[0]) for p in points),
         "longitude": ",".join(str(p[1]) for p in points),
         "hourly": HOURLY,
         "timezone": settings.TIME_ZONE,
         "forecast_days": FORECAST_DAYS,
-    })
-    request = Request(f"{API_URL}?{params}", headers={"User-Agent": "VUB-Events student project"})
-    with urlopen(request, timeout=6) as response:
-        data = json.load(response)
+    }, timeout=6)
     if isinstance(data, dict):  # a single location is returned as an object, several as a list
         data = [data]
     return {point: item["hourly"] for point, item in zip(points, data)}
