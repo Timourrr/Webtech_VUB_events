@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "events",
     "accounts",
     "league",
+    "social",
 ]
 
 MIDDLEWARE = [
@@ -71,6 +72,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'accounts.context_processors.review_count',
+                'social.context_processors.friend_requests',
             ],
         },
     },
@@ -124,6 +127,12 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # {% static %} adds ?v=<last change>, so browsers never keep an old cached CSS/JS file
+    "staticfiles": {"BACKEND": "config.storage.VersionedStaticFilesStorage"},
+}
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
@@ -140,3 +149,10 @@ LOGOUT_REDIRECT_URL = "home"
 LOGIN_URL = "login"
 
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+# Emails (confirmation links, reviews) are printed in the runserver terminal,
+# unless EMAIL_URL in .env points to a real mail server (see .env.example)
+vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VUB Events <noreply@vub-events.local>")
+
+# Students and individual hosts: firstname.lastname@vub.be
+VUB_EMAIL_DOMAIN = "vub.be"

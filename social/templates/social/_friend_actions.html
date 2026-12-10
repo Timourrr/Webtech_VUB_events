@@ -1,0 +1,28 @@
+{# Friend buttons for one student. Needs: person, state ('none', 'sent', 'received', 'friends'). #}
+{% if state == "none" %}
+    <form method="post" action="{% url 'friend_add' person.username %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-primary btn-small">+ Add friend</button>
+    </form>
+{% elif state == "sent" %}
+    <span class="friend-status">Request sent</span>
+    <form method="post" action="{% url 'friend_remove' person.username %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-outline btn-small">Cancel</button>
+    </form>
+{% elif state == "received" %}
+    <form method="post" action="{% url 'friend_add' person.username %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-primary btn-small">Accept</button>
+    </form>
+    <form method="post" action="{% url 'friend_remove' person.username %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-outline btn-small">Decline</button>
+    </form>
+{% elif state == "friends" %}
+    <span class="friend-status">✔ Friends</span>
+    <form method="post" action="{% url 'friend_remove' person.username %}" data-confirm="Remove {{ person.display_name }} from your friends?">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-outline btn-small">Remove friend</button>
+    </form>
+{% endif %}

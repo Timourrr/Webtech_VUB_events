@@ -151,8 +151,14 @@ class Attendance(models.Model):
 
 
 class Comment(models.Model):
+    """A comment on an event, or a reply to one. Replies stay one level deep: a reply to a
+    reply is stored under the same top comment (see CommentForm.clean_reply_to)."""
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="comments")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="comments")
+    parent = models.ForeignKey(
+        "self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies",
+        help_text="The comment this is a reply to.",
+    )
     body = models.TextField(max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
 

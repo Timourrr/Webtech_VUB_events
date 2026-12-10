@@ -11,23 +11,65 @@
 {% block content %}
 <section class="page-header">
     <h1>{{ user.display_name }}</h1>
-    <p>{{ user.get_account_type_display }}{% if user.is_verified %} · ✔ verified{% endif %}</p>
+    {# The account type is in the Account details card; only a badge goes under the name #}
+    {% if user.is_organisation and user.is_verified %}
+        <p>✔ verified organisation</p>
+    {% elif user.has_vub_badge %}
+        <p><span class="vub-badge" title="Confirmed VUB email address">✔ VUB</span></p>
+    {% endif %}
+    <p class="page-header-links">
+        <a href="{{ user.get_absolute_url }}" class="btn btn-secondary btn-small">View my public page</a>
+        {% if not user.is_host %}<a href="{% url 'connections' %}" class="btn btn-secondary btn-small">My connections</a>{% endif %}
+    </p>
 </section>
 
 <div class="section profile-grid">
     <aside>
         <div class="info-card">
             <h2>Account details</h2>
-            <dl class="details">
+            <dl class="details details-stacked">
                 <dt>Username</dt><dd>{{ user.username }}</dd>
-                <dt>Email</dt><dd>{{ user.email|default:"—" }}</dd>
-                <dt>Account type</dt><dd>{{ user.get_account_type_display }}</dd>
+                <dt>Email</dt><dd>{{ user.email|default:"—" }}{% if user.email %} {% if user.email_verified %}<span class="muted">(confirmed)</span>{% else %}<span class="muted">(not confirmed)</span>{% endif %}{% endif %}</dd>
+                <dt>Account type</dt><dd>{{ user.account_label }}{% if user.is_organisation %} (organisation){% endif %}</dd>
                 <dt>Circle</dt><dd>{% if user.circle %}<span class="circle-chip" style="background: {{ user.circle.color }}">{{ user.circle.short_name }}</span> {{ user.circle.name }}{% else %}—{% endif %}</dd>
                 <dt>Member since</dt><dd><time datetime="{{ user.date_joined|date:'c' }}">{{ user.date_joined|date:"j F Y" }}</time></dd>
                 <dt>Events joined</dt><dd>{{ going_upcoming|length }} upcoming</dd>
                 {% if hosted is not None %}<dt>Events hosted</dt><dd>{{ hosted|length }}</dd>{% endif %}
             </dl>
         </div>
+
+        {% if user.is_host %}
+            <div class="info-card">
+                <h2>Host status</h2>
+                <dl class="details">
+                    <dt>Email</dt><dd>{% if user.email_verified %}✔ confirmed{% else %}waiting for you to click the link{% endif %}</dd>
+                    {% if user.is_organisation %}
+                        <dt>Review</dt><dd>{% if user.organisation_application.is_approved %}✔ {% endif %}{{ user.organisation_application.get_status_display }}{% if user.organisation_application.reviewed_at %} <span class="muted">({{ user.organisation_application.reviewed_at|date:"j M Y" }})</span>{% endif %}</dd>
+                    {% endif %}
+                </dl>
+                {% if user.can_host %}
+                    <p class="muted small">Your host account is active.</p>
+                {% elif not user.email_verified %}
+                    <form method="post" action="{% url 'resend_verification' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-small">Send the link again</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% elif not user.has_vub_badge %}
+            <div class="info-card">
+                <h2>Get your ✔ VUB badge</h2>
+                {% if user.has_vub_email %}
+                    <p>Click the link we emailed to {{ user.email }}. The badge shows on your profile and next to your comments.</p>
+                    <form method="post" action="{% url 'resend_verification' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-small">Verify my VUB email</button>
+                    </form>
+                {% else %}
+                    <p>Show that you study or work at the VUB: change your email to your VUB address (firstname.lastname@vub.be) under <strong>Edit profile</strong>. We'll send you a link.</p>
+                {% endif %}
+            </div>
+        {% endif %}
 
         <details class="info-card" {% if form.errors %}open{% endif %}>
             <summary>Edit profile</summary>
@@ -69,7 +111,7 @@
             <section>
                 <div class="section-header">
                     <h2>Events I host</h2>
-                    <a href="{% url 'event_create' %}" class="btn btn-primary btn-small">+ New event</a>
+                    {% if user.can_host %}<a href="{% url 'event_create' %}" class="btn btn-primary btn-small">+ New event</a>{% endif %}
                 </div>
                 {% if hosted %}
                     <div class="event-grid">

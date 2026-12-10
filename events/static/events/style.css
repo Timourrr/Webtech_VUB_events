@@ -120,6 +120,32 @@
     font-size: 0.8rem;
 }
 
+.event-host a { color: inherit; }
+.event-host a:hover { color: var(--vub-blue); }
+
+/* Friends going: small person icon + number on cards, list on the event page */
+.friends-going {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: #e8eefb;
+    color: var(--vub-blue);
+    font-weight: 700;
+}
+
+.person-icon { flex: none; vertical-align: -0.15em; }
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 /* ---------- How it works ---------- */
 .steps {
     display: grid;
@@ -196,6 +222,7 @@
 
 .page-header h1 { margin: 0 0 0.5rem; font-size: 2rem; }
 .page-header p { margin: 0; opacity: 0.9; }
+.page-header .page-header-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; opacity: 1; }
 
 /* ---------- Card extras ---------- */
 .event-card { position: relative; }
@@ -360,11 +387,109 @@
 .map-popup .event-tag { align-self: flex-start; }
 .map-popup a { color: var(--vub-blue); font-size: 1rem; }
 
-.directions-link {
-    display: inline-block;
-    margin-top: 0.5rem;
-    font-weight: 700;
+/* ---------- Route to an event (route.js) ---------- */
+.map-small.map-routing { height: 380px; }
+
+.route-card { margin-top: 1.5rem; }
+
+.route-modes {
+    display: flex;
+    margin-bottom: 1rem;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--bg-light);
 }
+
+.route-modes button {
+    flex: 1;
+    padding: 0.45rem 0.5rem;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.route-modes button[aria-pressed="true"] {
+    background: var(--vub-blue);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.info-card .route-label { margin: 0 0 0.4rem; font-weight: 700; font-size: 0.9rem; }
+
+.route-starts { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+.route-starts .btn { padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+
+.route-search { display: flex; gap: 0.4rem; }
+
+.route-search input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.route-search input:focus { outline: 2px solid var(--vub-orange); outline-offset: 1px; }
+
+.route-places {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.route-places button,
+.route-steps button {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: #ffffff;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.route-places li + li { border-top: 1px solid var(--border); }
+.route-places button:hover,
+.route-steps button:hover,
+.route-steps button:focus-visible { background: var(--bg-light); }
+
+.info-card .route-message { margin: 0.6rem 0 0; font-size: 0.9rem; }
+.info-card .route-message:empty { display: none; }
+.route-message.route-error { color: var(--error); font-weight: 700; }
+
+.route-result { margin-top: 1rem; }
+.info-card .route-summary { margin: 0 0 0.5rem; }
+.route-summary strong { font-size: 1.15rem; color: var(--vub-blue); }
+
+.route-steps {
+    max-height: 260px;
+    margin: 0 0 0.75rem;
+    padding: 0 0 0 1.6rem;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.route-steps li { padding-left: 0.2rem; }
+.route-steps li::marker { color: var(--text-muted); font-size: 0.85rem; }
+.route-steps button { padding: 0.45rem 0.5rem; border-radius: 6px; }
+.route-step-distance { color: var(--text-muted); font-size: 0.8rem; white-space: nowrap; }
+
+.info-card .route-credit { margin: 0.75rem 0 0; color: var(--text-muted); font-size: 0.75rem; }
+.route-credit a { color: inherit; }
 
 /* ---------- Event detail ---------- */
 .event-detail-header {
@@ -375,6 +500,96 @@
 .event-detail-header .section { padding-top: 3rem; padding-bottom: 3rem; }
 .event-detail-header h1 { margin: 0.75rem 0 0.5rem; font-size: 2.4rem; }
 .event-detail-host { margin: 0 0 1rem; opacity: 0.95; }
+
+/* Share + Edit buttons under the host name */
+.event-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* ---------- Share menu (events/_share_menu.html + share.js) ---------- */
+.share-menu { position: relative; }
+
+.share-menu summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    list-style: none;
+}
+.share-menu summary::-webkit-details-marker { display: none; }
+
+.share-icon,
+.share-logo svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.share-options {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 1100; /* above the Leaflet map */
+    min-width: 210px;
+    margin: 0;
+    padding: 0.4rem;
+    list-style: none;
+    border-radius: var(--radius);
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    animation: slide-in 0.15s ease-out;
+}
+
+.share-options a,
+.share-options button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 400;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.share-options a:hover,
+.share-options button:hover,
+.share-options a:focus-visible,
+.share-options button:focus-visible { background: var(--bg-light); }
+
+/* Round brand-coloured logos */
+.share-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: #ffffff;
+}
+.share-logo .fill, .share-logo .dot { fill: currentColor; stroke: none; }
+.share-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.share-whatsapp { background: #25d366; }
+.share-whatsapp .fill { fill: #25d366; }
+.share-whatsapp path:first-child { fill: #ffffff; stroke: none; }
+.share-x { background: #000000; }
+.share-link { background: var(--vub-blue); }
+
+.share-status { margin: 0; font-weight: 700; }
+.share-status:empty { display: none; }
 
 .verified {
     display: inline-flex;
@@ -449,6 +664,51 @@ progress::-moz-progress-bar { background: var(--vub-orange); }
 .comment p { margin: 0.25rem 0; }
 .comment-meta { font-size: 0.85rem; color: var(--text-muted); }
 .comment-meta strong { color: var(--text); }
+.comment-author { text-decoration: none; }
+.comment-author:hover strong { color: var(--vub-blue); text-decoration: underline; }
+
+/* Replies: indented under their comment, oldest first */
+.reply-list { margin: 0.75rem 0 0; padding: 0 0 0 1rem; list-style: none; }
+.comment.reply {
+    margin-bottom: 0.6rem;
+    padding: 0.6rem 1rem;
+    background: #ffffff;
+    border-left-color: var(--vub-blue);
+}
+
+.reply-box { margin-top: 0.5rem; }
+.reply-box summary { font-size: 0.85rem; }
+.reply-form { margin: 0.5rem 0 0; }
+.reply-form label { font-size: 0.85rem; }
+
+.host-link { color: inherit; }
+
+.friends-going-box { margin: 0 0 1rem; }
+.friends-going-box summary { color: var(--text); font-weight: 400; }
+.friends-going-box summary strong { color: var(--vub-blue); }
+.friends-going-box .person-icon { color: var(--vub-blue); }
+
+.people-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.people-inline a {
+    display: inline-block;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background: #e8eefb;
+    color: var(--vub-blue);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.people-inline a:hover { background: var(--vub-blue); color: #ffffff; }
 
 .field-error {
     display: block;
@@ -543,11 +803,27 @@ progress::-moz-progress-bar { background: var(--vub-orange); }
 .details dt { font-weight: 700; }
 .details dd { margin: 0; word-break: break-word; }
 
+/* Search results page (search bar in the top bar) */
+.search-section + .search-section { margin-top: 2.5rem; }
+.search-section h2 { margin-bottom: 1rem; }
+
+/* Narrow cards (My events): label above its value, so long values never squeeze */
+.details-stacked { grid-template-columns: 1fr; gap: 0; }
+.details-stacked dt { margin-top: 0.75rem; color: var(--text-muted); font-size: 0.8rem; font-weight: 700; }
+.details-stacked dt:first-child { margin-top: 0; }
+.details-stacked dd { overflow-wrap: anywhere; word-break: normal; }
+
 details summary {
     cursor: pointer;
     font-weight: 700;
     color: var(--vub-blue);
 }
+
+/* ---------- Review organisations (site owners) ---------- */
+.review-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+.review-card { margin-bottom: 1.5rem; }
+.review-card .section-header h2 { font-size: 1.2rem; }
+.review-steps { margin: 0; padding-left: 1.2rem; line-height: 1.6; }
 
 /* ---------- Tablet ---------- */
 @media (max-width: 960px) {

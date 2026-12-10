@@ -1,0 +1,12 @@
+{% autoescape off %}Hi {{ user.display_name }},
+
+{% if user.is_host %}Click this link to confirm your email address and activate your host account:{% else %}Click this link to confirm your VUB address and get the ✔ VUB badge on your profile:{% endif %}
+
+{{ link }}
+{% if user.is_organisation %}
+After that, one of us checks your organisation through its official channels. We'll email you when it's approved.
+{% endif %}
+The link works for 3 days. Didn't make an account on VUB Events? Then you can ignore this email.
+
+VUB Events
+{% endautoescape %}

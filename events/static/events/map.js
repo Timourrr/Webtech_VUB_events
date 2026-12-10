@@ -17,8 +17,11 @@
         const map = L.map(elementId, { scrollWheelZoom: false, ...options })
             .setView(options.center || VUB_CAMPUS, options.zoom || 13);
 
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        // OpenStreetMap blocks tile requests without a Referer, and Django's
+        // default Referrer-Policy (same-origin) strips it, so allow it for tiles
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
+            referrerPolicy: "strict-origin-when-cross-origin",
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         }).addTo(map);
 
