@@ -1,8 +1,9 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
+
+from accounts.decorators import participant_required
 
 from . import services
 from .forms import CheckInForm
@@ -12,7 +13,7 @@ def _is_ajax(request):
     return request.headers.get("x-requested-with") == "XMLHttpRequest"
 
 
-@login_required
+@participant_required
 def checkin(request):
     form = CheckInForm(request.POST or None)
     if request.method == "POST":

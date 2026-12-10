@@ -1,42 +1,37 @@
-from functools import wraps
-
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import floatformat
 from django.template.loader import render_to_string
-from django.utils import timezone
+from django.utils import formats, timezone
+from django.utils.text import Truncator
 from django.views.decorators.http import require_GET, require_POST
 
+from accounts.decorators import host_required, not_active_reason, participant_required
+from accounts.models import User
+from social.services import active_people, can_have_friends, followed_hosts, friend_ids, with_friends_going
+
 from .forms import CommentForm, EventFilterForm, EventForm
-from . import weather
-from .models import Attendance, Event
+from . import routing, weather
+from .models import Attendance, Comment, Event
 
 
 # ---------- helpers ----------
 
-def host_required(view):
-    """Only logged-in users with a host account may use this view."""
-    @wraps(view)
-    @login_required
-    def wrapper(request, *args, **kwargs):
-        if not request.user.is_host:
-            raise PermissionDenied("Only hosts can do this.")
-        return view(request, *args, **kwargs)
-    return wrapper
+def base_queryset(user=None):
+    """Events with `going_count`, and `friends_going` for the given user (0 without friends)."""
+    events = Event.objects.select_related("host").annotate(going_count=Count("attendance", distinct=True))
+    # Django ignores Meta.ordering in queries with Count(), so sort explicitly (soonest first)
+    return with_friends_going(events, user).order_by("starts_at")
 
 
-def base_queryset():
-    return Event.objects.select_related("host").annotate(going_count=Count("attendance", distinct=True))
-
-
-def filter_events(params):
+def filter_events(params, user=None):
     """Apply the Discover filters to the queryset. Returns (form, queryset)."""
     form = EventFilterForm(params)
-    events = base_queryset()
+    events = base_queryset(user)
     if not form.is_valid():
         return form, events.filter(starts_at__gte=timezone.now())
 
@@ -58,6 +53,39 @@ def filter_events(params):
     if data["free"]:
         events = events.filter(price=0)
     return form, events
+
+
+SEARCH_MIN_LENGTH = 2
+
+
+def name_matches(query, *fields):
+    """Every word of the query is in one of the fields (case ignored).
+    The words glued together count too, so "info groep" also finds "InfoGroep"."""
+    words = query.split()
+    every_word = Q()
+    for word in words:
+        in_a_field = Q()
+        for field in fields:
+            in_a_field |= Q(**{f"{field}__icontains": word})
+        every_word &= in_a_field
+    glued = Q()
+    for field in fields:
+        glued |= Q(**{f"{field}__icontains": "".join(words)})
+    return every_word | glued
+
+
+def share_info(event, request):
+    """Texts for the share menu and for the link preview (the og: tags in base.html)
+    that WhatsApp, X, Instagram DMs, Messenger, Teams... show when someone pastes the link."""
+    date = formats.date_format(timezone.localtime(event.starts_at), "D j M Y, H:i")
+    price = "Free" if event.is_free else f"€{floatformat(event.price, -2)}"
+    details = f"📅 {date} · 📍 {event.location_name} · 🎟️ {price} · By {event.host.display_name}"
+    return {
+        "share_title": event.title,
+        "share_description": f"{details}. {Truncator(event.description).chars(160)}",
+        "share_url": request.build_absolute_uri(event.get_absolute_url()),
+        "share_text": f"{event.title} · {date} · {event.location_name}",
+    }
 
 
 def serialize_event(event, request=None):
@@ -86,7 +114,7 @@ def serialize_event(event, request=None):
 # ---------- pages ----------
 
 def home(request):
-    upcoming = base_queryset().filter(starts_at__gte=timezone.now())[:6]
+    upcoming = base_queryset(request.user).filter(starts_at__gte=timezone.now())[:6]
     context = {"upcoming": upcoming}
     if request.user.is_authenticated and request.user.is_host:
         context["my_events"] = base_queryset().filter(host=request.user, starts_at__gte=timezone.now())[:3]
@@ -94,7 +122,7 @@ def home(request):
 
 
 def event_list(request):
-    form, events = filter_events(request.GET)
+    form, events = filter_events(request.GET, request.user)
     events = list(events)
 
     # AJAX: the filter form re-renders only the list + map markers.
@@ -114,37 +142,91 @@ def event_list(request):
     })
 
 
+@require_GET
+def search(request):
+    """The search bar in the top bar: upcoming events by title or host name, and host accounts by name."""
+    query = " ".join(request.GET.get("q", "").split())[:80]
+    context = {"query": query, "too_short": 0 < len(query) < SEARCH_MIN_LENGTH, "hosts": [], "events": []}
+    if len(query) < SEARCH_MIN_LENGTH:
+        return render(request, "events/search.html", context)
+
+    now = timezone.now()
+    # Only hosts that passed their check, like "Find people" on My connections
+    hosts = list(
+        active_people().filter(account_type=User.AccountType.HOST)
+        .filter(name_matches(query, "first_name", "username"))
+        .annotate(upcoming_count=Count("hosted_events", filter=Q(hosted_events__starts_at__gte=now), distinct=True))
+        .order_by("first_name", "username")[:12]
+    )
+    following = set(followed_hosts(request.user).values_list("pk", flat=True)) if can_have_friends(request.user) else set()
+    for host in hosts:
+        host.is_followed = host.pk in following  # not "following": that's User's own follows relation
+
+    context.update({
+        "hosts": hosts,
+        "can_follow": can_have_friends(request.user),
+        "events": list(
+            base_queryset(request.user).filter(starts_at__gte=now)
+            .filter(name_matches(query, "title", "host__first_name", "host__username"))[:30]
+        ),
+    })
+    return render(request, "events/search.html", context)
+
+
 def event_detail(request, pk):
-    event = get_object_or_404(base_queryset(), pk=pk)
-    comment_form = CommentForm()
+    # organisation_application: for the host's ✔ (User.is_verified)
+    event = get_object_or_404(base_queryset().select_related("host__organisation_application"), pk=pk)
+    comment_form = CommentForm(event=event)
+    reply_form, reply_to_id = None, None
 
     if request.method == "POST":
         if not request.user.is_authenticated:
             return redirect_to_login(event.get_absolute_url())
-        comment_form = CommentForm(request.POST)
-        if comment_form.is_valid():
-            comment = comment_form.save(commit=False)
+        if not request.user.can_participate:
+            messages.error(request, not_active_reason(request.user))
+            return redirect(event)
+        form = CommentForm(request.POST, event=event)
+        if form.is_valid():
+            comment = form.save(commit=False)
             comment.event = event
             comment.author = request.user
+            comment.parent = form.cleaned_data["reply_to"]
             comment.save()
-            messages.success(request, "Comment posted.")
+            messages.success(request, "Reply posted." if comment.parent else "Comment posted.")
+            return redirect(f"{event.get_absolute_url()}#comment-{comment.pk}")
+        if "reply_to" in form.errors:
+            messages.error(request, form.errors["reply_to"][0])
             return redirect(f"{event.get_absolute_url()}#comments")
-        # invalid → fall through and re-render with errors + the typed text
+        # Invalid text: show the form again with the error and what was typed
+        if request.POST.get("reply_to"):
+            reply_form, reply_to_id = form, int(request.POST["reply_to"])
+        else:
+            comment_form = form
 
     is_going = request.user.is_authenticated and Attendance.objects.filter(user=request.user, event=event).exists()
+    # Top comments, newest first; their replies oldest first, like a conversation
+    comments = (event.comments.filter(parent=None).select_related("author")
+                .prefetch_related(Prefetch("replies", queryset=Comment.objects.select_related("author").order_by("created_at"))))
+    ids = friend_ids(request.user)
     return render(request, "events/event_detail.html", {
         "event": event,
-        "comments": event.comments.select_related("author"),
+        "comments": comments,
+        "comment_count": event.comments.count(),
         "comment_form": comment_form,
+        "reply_form": reply_form,
+        "reply_to_id": reply_to_id,
+        "show_friends": can_have_friends(request.user),
+        "friends_going": list(User.objects.filter(pk__in=ids, attending_events=event).order_by("username")) if ids else [],
         "is_going": is_going,
         "is_owner": request.user == event.host,
         "has_checked_in": request.user.is_authenticated and event.checkins.filter(user=request.user).exists(),
         "event_json": serialize_event(event),
+        **share_info(event, request),
     })
 
 
 @require_POST
-@login_required
+@participant_required
 def toggle_attendance(request, pk):
     event = get_object_or_404(Event, pk=pk)
     attendance = Attendance.objects.filter(user=request.user, event=event).first()
@@ -235,3 +317,33 @@ def api_weather(request):
 def api_event_weather(request, pk):
     event = get_object_or_404(Event, pk=pk)
     return JsonResponse(weather.forecasts([event])[event.pk])
+
+
+@require_GET
+def api_event_route(request, pk):
+    """Route to an event inside our map: /api/events/1/route/?from=50.8225,4.3955&mode=foot|bike|car"""
+    event = get_object_or_404(Event, pk=pk)
+    start = routing.parse_point(request.GET.get("from", ""))
+    mode = request.GET.get("mode", "foot")
+    if start is None:
+        return JsonResponse({"status": "error", "error": "from must be a position like 50.8225,4.3955"}, status=400)
+    if mode not in routing.MODES:
+        return JsonResponse({"status": "error", "error": f"mode must be one of: {', '.join(routing.MODES)}"}, status=400)
+    end = (float(event.latitude), float(event.longitude))
+    if routing.distance_km(start, end) > routing.MAX_DISTANCE_KM:
+        return JsonResponse({"status": "error", "error": "That start point is too far from the event."}, status=400)
+
+    result = routing.route(start, end, mode, destination=event.location_name)
+    return JsonResponse(result, status=503 if result["status"] == "unavailable" else 200)
+
+
+@require_GET
+def api_geocode(request):
+    """A typed start address → places: /api/geocode/?q=Flagey"""
+    query = " ".join(request.GET.get("q", "").split())[:120]
+    if len(query) < 3:
+        return JsonResponse({"status": "error", "error": "Type at least 3 characters."}, status=400)
+    places = routing.geocode(query)
+    if places is None:
+        return JsonResponse({"status": "unavailable", "results": []}, status=503)
+    return JsonResponse({"status": "ok", "results": places})

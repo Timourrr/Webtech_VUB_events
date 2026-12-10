@@ -17,12 +17,16 @@
             {% if event.is_past %}<span class="event-tag tag-past">Past event</span>{% endif %}
             <h1 itemprop="name">{{ event.title }}</h1>
             <p class="event-detail-host" itemprop="organizer" itemscope itemtype="https://schema.org/Organization">
-                Hosted by <strong itemprop="name">{{ event.host.display_name }}</strong>
-                {% if event.host.is_verified %}<span class="verified" title="Verified host">✔</span>{% endif %}
+                Hosted by <a href="{{ event.host.get_absolute_url }}" class="host-link"><strong itemprop="name">{{ event.host.display_name }}</strong></a>
+                {% if event.host.is_organisation and event.host.is_verified %}<span class="verified" title="Verified organisation">✔</span>
+                {% elif event.host.has_vub_badge %}<span class="vub-badge" title="Confirmed VUB email address">✔ VUB</span>{% endif %}
             </p>
-            {% if is_owner %}
-                <a href="{% url 'event_edit' event.pk %}" class="btn btn-secondary btn-small">Edit event</a>
-            {% endif %}
+            <div class="event-detail-actions">
+                {% include "events/_share_menu.html" %}
+                {% if is_owner %}
+                    <a href="{% url 'event_edit' event.pk %}" class="btn btn-secondary btn-small">Edit event</a>
+                {% endif %}
+            </div>
         </div>
     </header>
 
@@ -32,9 +36,9 @@
             <p class="event-description" itemprop="description">{{ event.description|linebreaksbr }}</p>
 
             <section id="comments" class="comments">
-                <h2>Comments ({{ comments|length }})</h2>
+                <h2>Comments ({{ comment_count }})</h2>
 
-                {% if user.is_authenticated %}
+                {% if user.can_participate %}
                     <form method="post" class="comment-form">
                         {% csrf_token %}
                         {{ comment_form.body.label_tag }}
@@ -42,19 +46,41 @@
                         {% if comment_form.body.errors %}<small class="field-error">{{ comment_form.body.errors.0 }}</small>{% endif %}
                         <button type="submit" class="btn btn-primary btn-small">Post comment</button>
                     </form>
+                {% elif user.is_authenticated %}
+                    <p class="muted">You can comment once your host account is active.</p>
                 {% else %}
                     <p><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to join the conversation.</p>
                 {% endif %}
 
                 <ul class="comment-list">
                     {% for comment in comments %}
-                        <li class="comment" itemprop="comment" itemscope itemtype="https://schema.org/Comment">
-                            <p class="comment-meta">
-                                <strong itemprop="author">{{ comment.author.display_name }}</strong>
-                                {% if comment.author == event.host %}<span class="event-tag">Host</span>{% endif %}
-                                · <time datetime="{{ comment.created_at|date:'c' }}" itemprop="dateCreated">{{ comment.created_at|timesince }} ago</time>
-                            </p>
-                            <p itemprop="text">{{ comment.body|linebreaksbr }}</p>
+                        <li class="comment" id="comment-{{ comment.pk }}" itemprop="comment" itemscope itemtype="https://schema.org/Comment">
+                            {% include "events/_comment.html" %}
+
+                            {% if comment.replies.all %}
+                                <ul class="reply-list">
+                                    {% for reply in comment.replies.all %}
+                                        <li class="comment reply" id="comment-{{ reply.pk }}" itemprop="comment" itemscope itemtype="https://schema.org/Comment">
+                                            {% include "events/_comment.html" with comment=reply %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+
+                            {% if user.can_participate %}
+                                <details class="reply-box" {% if reply_to_id == comment.pk %}open{% endif %}>
+                                    <summary>Reply</summary>
+                                    <form method="post" class="comment-form reply-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="reply_to" value="{{ comment.pk }}">
+                                        <label for="reply-{{ comment.pk }}">Your reply</label>
+                                        <textarea id="reply-{{ comment.pk }}" name="body" rows="2" minlength="2" maxlength="1000" required
+                                                  placeholder="Reply to {{ comment.author.display_name }}…">{% if reply_to_id == comment.pk %}{{ reply_form.body.value|default:"" }}{% endif %}</textarea>
+                                        {% if reply_to_id == comment.pk and reply_form.body.errors %}<small class="field-error">{{ reply_form.body.errors.0 }}</small>{% endif %}
+                                        <button type="submit" class="btn btn-primary btn-small">Post reply</button>
+                                    </form>
+                                </details>
+                            {% endif %}
                         </li>
                     {% empty %}
                         <li class="empty-state">No comments yet. Be the first!</li>
@@ -89,7 +115,24 @@
                     <progress id="capacity-bar" max="{{ event.capacity }}" value="{{ event.going_count }}"></progress>
                 {% endif %}
 
-                {% if user.is_authenticated %}
+                {% if show_friends %}
+                    <details class="friends-going-box">
+                        <summary>{% include "social/_person_icon.html" %} Friends going: <strong>{{ friends_going|length }}</strong></summary>
+                        {% if friends_going %}
+                            <ul class="people-inline">
+                                {% for friend in friends_going %}
+                                    <li><a href="{{ friend.get_absolute_url }}">{{ friend.display_name }}</a></li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="muted small">None of your friends said they're going yet. <a href="{% url 'connections' %}">Find friends</a></p>
+                        {% endif %}
+                    </details>
+                {% endif %}
+
+                {% if user.is_authenticated and not user.can_participate %}
+                    <p class="muted">You can join events once your host account is active.</p>
+                {% elif user.is_authenticated %}
                     {% if not event.is_past %}
                         <form method="post" action="{% url 'toggle_attendance' event.pk %}" id="attend-form">
                             {% csrf_token %}
@@ -133,8 +176,45 @@
             {% endif %}
 
             <div id="map" class="map map-small" role="region" aria-label="Event location"></div>
-            <a class="directions-link" target="_blank" rel="noopener"
-               href="https://www.openstreetmap.org/directions?to={{ event.latitude }}%2C{{ event.longitude }}">Get directions →</a>
+
+            {# Routing inside our own map (route.js + /api/events/<pk>/route/, free OpenStreetMap services) #}
+            <section class="info-card route-card" id="route" aria-labelledby="route-heading"
+                     data-route-url="{% url 'api_event_route' event.pk %}" data-geocode-url="{% url 'api_geocode' %}">
+                <h2 id="route-heading">Route to this event</h2>
+
+                <div class="route-modes" role="group" aria-label="How do you travel?">
+                    <button type="button" data-mode="foot" aria-pressed="true"><span aria-hidden="true">🚶</span> Walk</button>
+                    <button type="button" data-mode="bike" aria-pressed="false"><span aria-hidden="true">🚲</span> Bike</button>
+                    <button type="button" data-mode="car" aria-pressed="false"><span aria-hidden="true">🚗</span> Car</button>
+                </div>
+
+                <p class="route-label">Start from</p>
+                <div class="route-starts">
+                    <button type="button" class="btn btn-outline btn-small" data-start="me">📍 My location</button>
+                    <button type="button" class="btn btn-outline btn-small" data-start="50.8225,4.3955" data-label="VUB Etterbeek">VUB Etterbeek</button>
+                    <button type="button" class="btn btn-outline btn-small" data-start="50.8866,4.3080" data-label="VUB Jette">VUB Jette</button>
+                </div>
+
+                <form class="route-search" role="search">
+                    <label for="route-address" class="visually-hidden">Start address</label>
+                    <input type="search" id="route-address" name="q" minlength="3" maxlength="120" required
+                           placeholder="…or type a start address" autocomplete="street-address">
+                    <button type="submit" class="btn btn-primary btn-small">Find</button>
+                </form>
+                <ul class="route-places" hidden></ul>
+
+                <p class="route-message" role="status" aria-live="polite"></p>
+
+                <div class="route-result" hidden>
+                    <p class="route-summary"></p>
+                    <ol class="route-steps"></ol>
+                    <button type="button" class="btn btn-outline btn-small route-clear">Clear route</button>
+                </div>
+
+                <p class="route-credit">Route by <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> ·
+                    Search by <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> ·
+                    © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+            </section>
         </aside>
     </div>
 </article>
@@ -146,5 +226,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="{% static 'events/map.js' %}"></script>
+    <script src="{% static 'events/route.js' %}"></script>
     <script src="{% static 'events/event_detail.js' %}"></script>
+    <script src="{% static 'events/share.js' %}"></script>
 {% endblock %}
