@@ -148,6 +148,7 @@ LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
 LOGIN_URL = "login"
 
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # Emails (confirmation links, reviews) are printed in the runserver terminal,
 # unless EMAIL_URL in .env points to a real mail server (see .env.example)
 vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
