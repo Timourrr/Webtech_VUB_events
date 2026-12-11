@@ -6,7 +6,7 @@ from django.urls import reverse
 
 
 class Circle(models.Model):
-    """A VUB student circle ("kring"), e.g. WK or PK. Students earn Kringpunten for it."""
+    """A VUB studentenkring, vb. WK or PK. Students earn Kringpunten for it."""
     name = models.CharField(max_length=80, unique=True)
     short_name = models.CharField(max_length=10, unique=True)
     color = models.CharField(
@@ -42,7 +42,7 @@ class User(AbstractUser):
 
     @property
     def account_label(self):
-        """Short name of the account type for pages ("Student (join events)" is for the register form)."""
+        """Short name of the account type for pages."""
         return "Host" if self.is_host else "Student"
 
     @property

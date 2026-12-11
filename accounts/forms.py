@@ -19,9 +19,9 @@ class RegisterForm(UserCreationForm):
 
     email = forms.EmailField(
         required=True,
-        help_text="Students: a confirmed VUB address gives you the ✔ VUB badge.",
+        help_text="Students: a confirmed VUB address gives you the VUB badge.",
     )
-    # Only for hosts (auth.js shows them when they're needed; clean() checks them)
+    # Only for hosts
     host_kind = forms.ChoiceField(
         label="I'm hosting as", required=False,
         choices=[("", "Choose…"), (INDIVIDUAL, "Myself (VUB student or staff)"),
