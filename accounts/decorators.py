@@ -10,7 +10,7 @@ from django.shortcuts import redirect
 
 
 def not_active_reason(user):
-    """Why a host can't do this yet (the banner at the top of each page says the same)."""
+    """Why a host can't do this yet."""
     if not user.email_verified:
         return "Confirm your email address first: we sent you a link."
     if user.is_organisation:
