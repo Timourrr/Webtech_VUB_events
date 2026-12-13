@@ -126,6 +126,15 @@ class UserPageTests(TestCase):
             self.client.force_login(viewer)
         return self.client.get(reverse("user_page", args=[username]))
 
+    def test_menu_shows_your_username_linking_to_your_public_page(self):
+        url = reverse("user_page", args=["anna"])
+        response = self.page(self.anna, "anna")
+        self.assertContains(response, f'<a href="{url}" title="Your public page" class="active" aria-current="page">anna</a>', html=True)
+        self.assertContains(response, '<button type="submit">Log out</button>', html=True)
+        # On someone else's page your own name isn't the active tab
+        response = self.page(self.anna, "bert")
+        self.assertContains(response, f'<a href="{url}" title="Your public page">anna</a>', html=True)
+
     def test_strangers_only_see_the_friend_count(self):
         response = self.page(self.bert, "anna")
         self.assertEqual(response.context["friend_count"], 1)

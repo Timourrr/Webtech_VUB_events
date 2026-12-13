@@ -56,25 +56,30 @@ a { color: var(--vub-blue); }
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
+/* Logo + "EVENTS" in the VUB house style: the word as tall as the letters VUB,
+   about half a letter height after the frame */
 .brand {
+	--logo: 80px;                    /* size of the logo image; the rest is sized from it */
 	display: flex;
 	align-items: center;
-	gap: 1rem;
+	gap: calc(var(--logo) * 0.033);  /* small: the image already has an empty edge on its right */
 	color: #ffffff;
 	text-decoration: none;
 }
 
 .brand img {
-	width: 80px;
-	height: 80px;
+	width: var(--logo);
+	height: var(--logo);
 	object-fit: contain;
 	filter: brightness(0) invert(1);
 }
 
+/* The letters VUB are 37% of the logo image's height and capitals are 0.72 of the font size
+   (Century Gothic, Arial), so 0.37 / 0.72 = 0.514 × the logo makes EVENTS exactly as tall */
 .brand span {
 	font-family: 'TeX Gyre Adventor', 'Century Gothic', sans-serif;
 	font-weight: 700;
-	font-size: 1.5rem;
+	font-size: calc(var(--logo) * 0.514);
 }
 
 /* Search bar in the top bar: a see-through pill on the blue bar that turns white while you type */
@@ -193,6 +198,12 @@ nav.topbar a.active {
 	font-weight: 700;
 }
 
+/* Your username (link to your public page) is always underlined */
+nav.topbar .nav-user a {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
 nav.topbar .nav-cta {
 	background: var(--vub-orange);
 	font-weight: 700;
@@ -223,7 +234,7 @@ nav.topbar form { margin: 0; }
 .nav-toggle-label { display: none; }
 
 @media (max-width: 820px) {
-	.brand img { width: 56px; height: 56px; }
+	.brand { --logo: 56px; }
 
 	/* Search bar gets its own full-width row under the logo */
 	.header-search {
@@ -305,6 +316,64 @@ nav.topbar form { margin: 0; }
 
 .btn-small { padding: 0.5rem 1rem; font-size: 0.9rem; }
 .btn-block { display: block; width: 100%; }
+
+/* AJAX username check under the field (accounts/auth.js): Register and the account details on My events */
+.field-status {
+	display: block;
+	min-height: 1.1em;
+	margin-top: 0.3rem;
+	font-size: 0.8rem;
+}
+
+.field-status.ok { color: var(--success); }
+.field-status.bad { color: var(--error); }
+
+/* ---------- "Are you sure?" dialog (static/js/confirm.js) ---------- */
+.confirm-dialog {
+	width: min(420px, calc(100% - 2rem));
+	padding: 0;
+	border: none;
+	border-top: 5px solid var(--vub-orange);
+	border-radius: var(--radius);
+	background: #ffffff;
+	color: var(--text);
+	box-shadow: 0 20px 50px rgba(0, 20, 60, 0.35);
+}
+
+.confirm-dialog[open] { animation: dialog-in 0.18s ease-out; }
+
+.confirm-dialog::backdrop {
+	background: rgba(0, 30, 90, 0.55);  /* dark VUB blue */
+	backdrop-filter: blur(2px);
+}
+
+.confirm-dialog form { margin: 0; padding: 1.5rem 1.5rem 1.25rem; }
+
+.confirm-dialog-title {
+	margin: 0 0 0.5rem;
+	color: var(--vub-blue);
+	font-size: 1.3rem;
+}
+
+.confirm-dialog-message {
+	margin: 0 0 1.5rem;
+	font-weight: 400;
+	line-height: 1.5;
+}
+
+.confirm-dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.6rem;
+}
+
+.confirm-dialog .btn:hover { transform: none; }
+.confirm-dialog .btn:focus-visible { outline: 3px solid rgba(255, 102, 0, 0.45); outline-offset: 2px; }
+
+@keyframes dialog-in {
+	from { opacity: 0; transform: translateY(12px) scale(0.97); }
+	to { opacity: 1; transform: none; }
+}
 
 /* ---------- Flash messages ---------- */
 .messages {

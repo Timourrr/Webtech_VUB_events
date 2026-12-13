@@ -77,10 +77,13 @@
                     {% endif %}
                     {% if user.is_staff %}<li><a href="{% url 'review_list' %}" {% if page == 'review_list' or page == 'review_detail' %}class="active" aria-current="page"{% endif %}>Review{% if pending_reviews %} ({{ pending_reviews }}){% endif %}</a></li>{% endif %}
                     <li><a href="{% url 'profile' %}" {% if page == 'profile' %}class="active" aria-current="page"{% endif %}>My events</a></li>
+                    {# Your username leads to your public page (the active tab only on your own page, not on someone else's) #}
+                    <li class="nav-user"><a href="{% url 'user_page' user.username %}" title="Your public page" {% if page == 'user_page' and request.resolver_match.kwargs.username == user.username %}class="active" aria-current="page"{% endif %}>{{ user.username }}</a></li>
                     <li>
-                        <form method="post" action="{% url 'logout' %}">
+                        <form method="post" action="{% url 'logout' %}" data-confirm-title="Log out?"
+                              data-confirm="Are you sure you want to log out, {{ user.username }}?" data-confirm-ok="Log out">
                             {% csrf_token %}
-                            <button type="submit">Log out ({{ user.username }})</button>
+                            <button type="submit">Log out</button>
                         </form>
                     </li>
                 {% else %}
@@ -119,6 +122,7 @@
 
 
     {# Placed at bottom so HTML and CSS render first #}
+    <script src="{% static 'js/confirm.js' %}"></script>
     <script src="{% static 'events/weather.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>

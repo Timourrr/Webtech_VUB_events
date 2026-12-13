@@ -1,7 +1,7 @@
 import time
 
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count
@@ -18,7 +18,7 @@ from social.services import with_friends_going
 
 from .decorators import superaccount_required
 from .emails import needs_verification_email, notify_reviewers, send_review_decision, send_verification_email
-from .forms import ProfileForm, RegisterForm, ReviewForm
+from .forms import PasswordForm, ProfileForm, RegisterForm, ReviewForm
 from .models import OrganisationApplication, User
 from .tokens import email_verification_token
 
@@ -96,33 +96,50 @@ def resend_verification(request):
 
 @require_GET
 def check_username(request):
-    """AJAX: is this username still free?"""
+    """AJAX: is this username still free? (Your own name counts as free: My events can change its capitals.)"""
     username = request.GET.get("username", "").strip()
-    taken = User.objects.filter(username__iexact=username).exists()
+    taken = User.objects.filter(username__iexact=username).exclude(pk=request.user.pk).exists()
     return JsonResponse({"username": username, "available": bool(username) and not taken})
 
 
 @login_required
 def profile(request):
+    """My events. Two forms post here: the Account details (✎ → Apply) and Change password."""
     user = request.user
-    if request.method == "POST":
-        form = ProfileForm(request.POST, instance=user)
-        if form.is_valid():
-            email_changed = "email" in form.changed_data
-            if email_changed:
-                form.instance.email_verified = False  # the new address isn't confirmed yet
-            form.save()
-            messages.success(request, "Your profile was updated.")
-            if email_changed and needs_verification_email(user):
-                _send_link(request, user)
-                messages.info(request, f"We sent a link to {user.email} to confirm your new address.")
+    form = ProfileForm(instance=user)
+    password_form = PasswordForm(user)
+    editing = "edit" in request.GET  # ✎ without JavaScript, or "Edit my profile" on your public page
+
+    if request.method == "POST" and request.POST.get("form") == "password":
+        password_form = PasswordForm(user, request.POST)
+        if password_form.is_valid():
+            password_form.save()
+            update_session_auth_hash(request, user)  # a new password logs out every session, but not this one
+            messages.success(request, "Your password was changed.")
             return redirect("profile")
-    else:
-        form = ProfileForm(instance=user)
+    elif request.method == "POST":
+        # A copy of the account: if Apply fails, the rest of the page still shows the saved data
+        form = ProfileForm(request.POST, instance=User.objects.get(pk=user.pk))
+        if form.is_valid():
+            if form.has_changed():
+                email_changed = "email" in form.changed_data
+                if email_changed:
+                    form.instance.email_verified = False  # the new address isn't confirmed yet
+                account = form.save()
+                messages.success(request, "Your account details were updated.")
+                if "username" in form.changed_data:
+                    messages.info(request, f"From now on you log in as {account.username}.")
+                if email_changed and needs_verification_email(account):
+                    _send_link(request, account)
+                    messages.info(request, f"We sent a link to {account.email} to confirm your new address.")
+            return redirect("profile")
+        editing = True
 
     now = timezone.now()
     context = {
         "form": form,
+        "password_form": password_form,
+        "editing": editing,
         "going_upcoming": with_friends_going(user.attending_events.filter(starts_at__gte=now).select_related("host"), user),
         "going_past": user.attending_events.filter(starts_at__lt=now).select_related("host")[:10],
         "hosted": user.hosted_events.all() if user.is_host else None,

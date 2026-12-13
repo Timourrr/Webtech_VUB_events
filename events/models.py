@@ -12,7 +12,7 @@ from django.utils import timezone
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 6
 CHECKIN_OPENS_BEFORE = timedelta(hours=1)
-CHECKIN_DEFAULT_LENGTH = timedelta(hours=6)
+CHECKIN_WINDOW = timedelta(hours=48)  # the code works until 48 hours after the start
 
 
 def generate_checkin_code():
@@ -120,7 +120,7 @@ class Event(models.Model):
 
     @property
     def checkin_closes_at(self):
-        return self.ends_at or self.starts_at + CHECKIN_DEFAULT_LENGTH
+        return self.starts_at + CHECKIN_WINDOW
 
     @property
     def checkin_open(self):

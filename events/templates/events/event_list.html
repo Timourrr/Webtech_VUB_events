@@ -21,7 +21,8 @@
             {% for field in form %}
                 <div class="filter-field {% if field.field.widget.input_type == 'checkbox' %}filter-check{% endif %}">
                     {% if field.field.widget.input_type == 'checkbox' %}
-                        {{ field }} {{ field.label_tag }}
+                        {# No ":" after a checkbox label (label_tag would add one) #}
+                        {{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                     {% else %}
                         {{ field.label_tag }} {{ field }}
                     {% endif %}
@@ -32,8 +33,9 @@
                 <input type="checkbox" name="sunny" id="id_sunny" {% if request.GET.sunny %}checked{% endif %}>
                 <label for="id_sunny">☀️ Good weather only <small class="muted">(next 16 days)</small></label>
             </div>
+            {# No Apply button: discover.js applies every change right away. Without JavaScript the form still needs one. #}
             <div class="filter-actions">
-                <button type="submit" class="btn btn-primary btn-small">Apply</button>
+                <noscript><button type="submit" class="btn btn-primary btn-small">Apply</button></noscript>
                 <a href="{% url 'event_list' %}" class="btn btn-outline btn-small" id="filter-reset">Reset</a>
             </div>
             <button type="button" id="near-me" class="btn btn-outline btn-small btn-block">📍 Show events near me</button>

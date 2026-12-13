@@ -21,7 +21,8 @@
     </form>
 {% elif state == "friends" %}
     <span class="friend-status">✔ Friends</span>
-    <form method="post" action="{% url 'friend_remove' person.username %}" data-confirm="Remove {{ person.display_name }} from your friends?">
+    <form method="post" action="{% url 'friend_remove' person.username %}" data-confirm-title="Remove friend?"
+          data-confirm="Remove {{ person.display_name }} from your friends? You can send a new request later." data-confirm-ok="Remove">
         {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
         <button type="submit" class="btn btn-outline btn-small">Remove friend</button>
     </form>

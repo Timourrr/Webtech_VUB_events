@@ -149,17 +149,7 @@
     font-weight: 700;
 }
 
-/* ---------- AJAX username check ---------- */
-.field-status {
-    display: block;
-    min-height: 1.1em;
-    margin-top: 0.3rem;
-    font-size: 0.8rem;
-}
-
-.field-status.ok { color: #16a34a; }
-.field-status.bad { color: #b42318; }
-
+/* The AJAX username check line (.field-status) is in static/css/base.css: My events uses it too */
 .auth-card select:user-invalid,
 .auth-card textarea:user-invalid { border-color: #b42318; }
 

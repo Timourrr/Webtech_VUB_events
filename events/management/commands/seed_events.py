@@ -59,6 +59,8 @@ INFOGROEP_FOLLOWERS = {
 }
 # Same columns as EVENTS. Kept apart from EVENTS, so the friend group's events don't shift.
 INFOGROEP_EVENTS = [
+    ("Infogroep", "Infogroep Pizza & Code Night", "other", 0, 20, 3, "Gebouw F, VUB campus", "Pleinlaan 2, 1050 Elsene",
+     50.8236, 4.3925, 0, 50, "Pizza, laptops and side projects: show what you're building or get help with your own code."),
     ("Infogroep", "Git & GitHub Workshop", "workshop", 6, 18, 2, "Gebouw F, VUB campus", "Pleinlaan 2, 1050 Elsene",
      50.8236, 4.3925, 0, 40, "Branches, pull requests and merge conflicts, hands-on. Bring a laptop with Git installed."),
     ("Infogroep", "Infogroep Hackathon", "workshop", 10, 10, 24, "Gebouw F, VUB campus", "Pleinlaan 2, 1050 Elsene",
