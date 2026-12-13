@@ -111,6 +111,27 @@ def serialize_event(event, request=None):
     }
 
 
+def serialize_comment(comment):
+    """A comment for the API, with its replies (oldest first) when it's a top comment."""
+    data = {
+        "id": comment.pk,
+        "author": comment.author.display_name,
+        "author_username": comment.author.username,
+        "body": comment.body,
+        "created_at": comment.created_at.isoformat(),
+    }
+    if comment.parent_id is None:
+        data["replies"] = [serialize_comment(r) for r in comment.replies.all()]
+    return data
+
+
+def event_comments(event):
+    """Top comments of an event (newest first), with their replies and authors in 2 queries."""
+    replies = Prefetch("replies", queryset=Comment.objects.select_related("author").order_by("created_at"))
+    comments = event.comments.filter(parent=None).select_related("author").prefetch_related(replies)
+    return [serialize_comment(c) for c in comments.order_by("-created_at")]
+
+
 # ---------- pages ----------
 
 def home(request):
@@ -294,10 +315,28 @@ def api_events(request):
 
 @require_GET
 def api_event_detail(request, pk):
+    """One event, with its comments and their replies (the user-generated content of the event)."""
     event = get_object_or_404(base_queryset(), pk=pk)
-    response = JsonResponse(serialize_event(event, request))
+    comments = event_comments(event)
+    data = {**serialize_event(event, request), "comment_count": count_comments(comments), "comments": comments}
+    response = JsonResponse(data)
     response["Access-Control-Allow-Origin"] = "*"
     return response
+
+
+@require_GET
+def api_event_comments(request, pk):
+    """Only the comments of one event: /api/events/1/comments/"""
+    event = get_object_or_404(Event, pk=pk)
+    comments = event_comments(event)
+    response = JsonResponse({"event": event.pk, "count": count_comments(comments), "results": comments})
+    response["Access-Control-Allow-Origin"] = "*"
+    return response
+
+
+def count_comments(comments):
+    """Top comments + all their replies."""
+    return len(comments) + sum(len(c["replies"]) for c in comments)
 
 
 # ---------- weather (Open-Meteo web service) ----------
