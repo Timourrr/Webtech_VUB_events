@@ -16,7 +16,7 @@
     <p>Which circle shows up the most? Check in at events to earn points for yours.
         Season started {{ semester_start|date:"j F Y" }}.</p>
     {% if user.is_authenticated and not user.is_host %}
-        <p><a href="{% url 'checkin' %}" class="btn btn-primary btn-small">Check in at an event</a></p>
+        <p class="page-header-links"><a href="{% url 'checkin' %}" class="btn btn-primary btn-small">Check in at an event</a></p>
     {% endif %}
 </section>
 

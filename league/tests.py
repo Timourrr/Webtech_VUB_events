@@ -24,6 +24,17 @@ class CheckInTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["ok"])
 
+    def test_code_works_until_48_hours_after_the_start(self):
+        student = make_user("piet", email="piet@gmail.com")
+        self.event.starts_at = timezone.now() - timedelta(hours=47)  # long after it ended
+        self.event.save()
+        self.assertTrue(self.check_in(student).json()["ok"])
+
+        self.event.starts_at = timezone.now() - timedelta(hours=49)
+        self.event.save()
+        response = self.check_in(make_user("jan", email="jan@gmail.com"))
+        self.assertEqual(response.json()["error"], "Check-in for this event is closed.")
+
     def test_hosts_waiting_for_review_are_refused(self):
         response = self.check_in(make_user("pk", account_type="host", application="pending"))
         self.assertEqual(response.status_code, 403)

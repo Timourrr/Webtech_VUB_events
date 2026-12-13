@@ -813,6 +813,54 @@ progress::-moz-progress-bar { background: var(--vub-orange); }
 .details-stacked dt:first-child { margin-top: 0; }
 .details-stacked dd { overflow-wrap: anywhere; word-break: normal; }
 
+/* Card title with a round icon button on the right: ✎ on Account details (accounts/profile.js) */
+.card-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: -0.35rem -0.5rem 0 0;  /* the icon lines up with the title and the card's edge */
+    border-radius: 50%;
+    color: var(--vub-blue);
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible { background: var(--bg-light); color: var(--vub-orange); }
+.icon-button svg { width: 1.15rem; height: 1.15rem; }
+
+/* The hidden attribute alone loses from display: flex / grid */
+.icon-button[hidden],
+.details[hidden] { display: none; }
+
+/* Account details as a form: the same small grey labels as the details it replaces */
+.details-form .form-field { margin-bottom: 0.6rem; }
+
+.details-form .form-field label,
+.details-form .field-label {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.details-form .field-value { margin: 0; }
+
+/* No empty line under Username until the availability check has something to say
+   (height 0 instead of display: none, so screen readers still hear it appear) */
+.details-form .field-status:empty { min-height: 0; margin-top: 0; }
+.details-form .form-actions { gap: 0.5rem; margin-top: 1.25rem; }
+
 details summary {
     cursor: pointer;
     font-weight: 700;

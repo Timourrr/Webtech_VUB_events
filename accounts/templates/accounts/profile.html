@@ -25,18 +25,63 @@
 
 <div class="section profile-grid">
     <aside>
-        <div class="info-card">
-            <h2>Account details</h2>
-            <dl class="details details-stacked">
+        {# ✎ turns the details into boxes with the current data (profile.js). Without JavaScript the link opens ?edit #}
+        <div class="info-card" id="account-details">
+            <div class="card-title">
+                <h2>Account details</h2>
+                <a href="{% url 'profile' %}?edit#account-details" class="icon-button" data-edit-details
+                   title="Edit account details" aria-label="Edit account details" {% if editing %}hidden{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M3.5 20.5l1-4L16.8 4.3a2.1 2.1 0 0 1 2.9 2.9L7.5 19.5z"/>
+                        <path d="M14.5 6.5l3 3"/>
+                    </svg>
+                </a>
+            </div>
+
+            <dl class="details details-stacked" {% if editing %}hidden{% endif %}>
                 <dt>Username</dt><dd>{{ user.username }}</dd>
                 <dt>Email</dt><dd>{{ user.email|default:"—" }}{% if user.email %} {% if user.email_verified %}<span class="muted">(confirmed)</span>{% else %}<span class="muted">(not confirmed)</span>{% endif %}{% endif %}</dd>
                 <dt>Account type</dt><dd>{{ user.account_label }}{% if user.is_organisation %} (organisation){% endif %}</dd>
                 <dt>Circle</dt><dd>{% if user.circle %}<span class="circle-chip" style="background: {{ user.circle.color }}">{{ user.circle.short_name }}</span> {{ user.circle.name }}{% else %}—{% endif %}</dd>
+                <dt>Bio</dt><dd>{% if user.bio %}{{ user.bio|linebreaksbr }}{% else %}—{% endif %}</dd>
                 <dt>Member since</dt><dd><time datetime="{{ user.date_joined|date:'c' }}">{{ user.date_joined|date:"j F Y" }}</time></dd>
                 <dt>Events joined</dt><dd>{{ going_upcoming|length }} upcoming</dd>
                 {% if hosted is not None %}<dt>Events hosted</dt><dd>{{ hosted|length }}</dd>{% endif %}
             </dl>
+
+            {# The same rows: what you can change is a box, the rest stays text #}
+            <form method="post" action="{% url 'profile' %}" class="details-form account-form" {% if not editing %}hidden{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="form" value="details">
+                {% include "events/_field.html" with field=form.username username_check=True %}
+                {% include "events/_field.html" with field=form.email %}
+                <div class="form-field"><span class="field-label">Account type</span><p class="field-value">{{ user.account_label }}{% if user.is_organisation %} (organisation){% endif %}</p></div>
+                {% include "events/_field.html" with field=form.circle %}
+                {% include "events/_field.html" with field=form.bio %}
+                <div class="form-field"><span class="field-label">Member since</span><p class="field-value">{{ user.date_joined|date:"j F Y" }}</p></div>
+                <div class="form-field"><span class="field-label">Events joined</span><p class="field-value">{{ going_upcoming|length }} upcoming</p></div>
+                {% if hosted is not None %}<div class="form-field"><span class="field-label">Events hosted</span><p class="field-value">{{ hosted|length }}</p></div>{% endif %}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-small">Apply</button>
+                    <a href="{% url 'profile' %}" class="btn btn-outline btn-small" data-cancel-edit>Cancel</a>
+                </div>
+            </form>
         </div>
+
+        {# Closed until you open it, and open again when the server found a mistake #}
+        <details class="info-card" id="change-password" {% if password_form.errors %}open{% endif %}>
+            <summary>Change password</summary>
+            <form method="post" action="{% url 'profile' %}" class="card-form compact account-form">
+                {% csrf_token %}
+                <input type="hidden" name="form" value="password">
+                {# Tells password managers which saved login gets the new password #}
+                <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+                {% for field in password_form %}
+                    {% include "events/_field.html" %}
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-small">Change password</button>
+            </form>
+        </details>
 
         {% if user.is_host %}
             <div class="info-card">
@@ -66,21 +111,10 @@
                         <button type="submit" class="btn btn-outline btn-small">Verify my VUB email</button>
                     </form>
                 {% else %}
-                    <p>Show that you study or work at the VUB: change your email to your VUB address (firstname.lastname@vub.be) under <strong>Edit profile</strong>. We'll send you a link.</p>
+                    <p>Show that you study or work at the VUB: <a href="{% url 'profile' %}?edit#account-details" data-edit-details="email">change your email</a> to your VUB address (firstname.lastname@vub.be). We'll send you a link.</p>
                 {% endif %}
             </div>
         {% endif %}
-
-        <details class="info-card" {% if form.errors %}open{% endif %}>
-            <summary>Edit profile</summary>
-            <form method="post" class="card-form compact">
-                {% csrf_token %}
-                {% for field in form %}
-                    {% include "events/_field.html" %}
-                {% endfor %}
-                <button type="submit" class="btn btn-primary btn-small">Save</button>
-            </form>
-        </details>
     </aside>
 
     <div>
@@ -141,4 +175,9 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'accounts/auth.js' %}" defer></script>
+    <script src="{% static 'accounts/profile.js' %}" defer></script>
 {% endblock %}
