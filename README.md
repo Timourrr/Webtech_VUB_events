@@ -164,6 +164,99 @@ Every event page has a **Route to this event** card under the map: you never lea
   and addresses are only looked up when you press **Find** (max 1 per second, no search-as-you-type).
 - Public transport isn't included: there's no free public transport routing service without an API key.
 
+## Public API (export of our data)
+
+Everything users create on the site that isn't private is published as JSON, so other sites and apps can use it.
+No login or API key needed, only `GET`, and every endpoint sends `Access-Control-Allow-Origin: *`
+so it can also be called from JavaScript on another website.
+Private data (friends, who follows whom, email addresses) is never exported.
+
+| Endpoint | What you get |
+|---|---|
+| `GET /api/events/` | Upcoming events, with the same filters as the Discover page |
+| `GET /api/events/<id>/` | One event, with its comments and their replies |
+| `GET /api/events/<id>/comments/` | Only the comments of one event, with their replies |
+| `GET /api/kringpunten/` | The Kringpunten league: circles, top students and venues |
+
+The code is in `events/views.py` (`api_events`, `api_event_detail`, `api_event_comments`) and `league/views.py` (`api_league`).
+
+### `GET /api/events/`
+
+Filters (all optional, combine them as you like):
+
+| Parameter | Example | Meaning |
+|---|---|---|
+| `q` | `?q=cantus` | Words in the title, venue or host name |
+| `category` | `?category=sport` | `cantus`, `td`, `sport`, `culture`, `talk`, `workshop`, `gala` or `other` |
+| `date_from`, `date_to` | `?date_from=2026-12-01&date_to=2026-12-31` | Only events in this period (YYYY-MM-DD) |
+| `free` | `?free=on` | Only free events |
+| `past` | `?past=on` | Also events that already happened |
+
+Answer: `{"count": 2, "results": [ ...events... ]}`. Every event has these fields:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | number | Id of the event (use it in the other endpoints) |
+| `title`, `description` | text | |
+| `category`, `category_label` | text | Code (`cantus`) and readable name (`Cantus`) |
+| `starts_at`, `ends_at` | ISO 8601 date-time, UTC | `ends_at` can be `null` |
+| `location_name`, `address` | text | |
+| `latitude`, `longitude` | number | Position for a map |
+| `price` | number | In euro, `0` is free |
+| `capacity` | number or `null` | `null` = no limit |
+| `is_outdoor` | true/false | |
+| `going` | number | How many people said they're going |
+| `host` | text | Name of the organiser |
+| `url` | text | The event page on our site |
+
+### `GET /api/events/<id>/`
+
+The same fields as above, plus `comment_count` (comments + replies) and `comments`.
+Comments are sorted newest first, their replies oldest first (like a conversation):
+
+```json
+{
+  "id": 1,
+  "title": "Openingscantus WK",
+  "...": "the other event fields",
+  "comment_count": 2,
+  "comments": [
+    {
+      "id": 7,
+      "author": "Yanis",
+      "author_username": "Yanis",
+      "body": "Who else is going? Let's meet at the entrance 15 minutes before.",
+      "created_at": "2026-12-09T15:13:38+00:00",
+      "replies": [
+        {"id": 25, "author": "Ahmed", "author_username": "Ahmed",
+         "body": "Count me in, see you at the entrance!", "created_at": "2026-12-09T15:13:38+00:00"}
+      ]
+    }
+  ]
+}
+```
+
+`author` is the name shown on the site, `author_username` leads to their page: `/users/<author_username>/`.
+An event that doesn't exist gives `404`.
+
+### `GET /api/events/<id>/comments/`
+
+Only the comments: `{"event": 1, "count": 2, "results": [ ...comments as above... ]}`.
+
+### `GET /api/kringpunten/`
+
+The league since `semester_start`, the same data the Kringpunten page shows (it reloads from here every few seconds):
+
+- `circles`: `name`, `short_name`, `color`, `points`, `checkins`, `members`, sorted by points;
+- `students`: the top students with `username`, `circle`, `color`, `points`, `checkins`;
+- `venues`: per location `name`, `latitude`, `longitude`, the circle that owns it (`owner`, `null` if nobody)
+  and a `ranking` of check-ins per circle (`circle`, `color`, `n`).
+
+### Microdata
+
+Event pages also carry [schema.org/Event](https://schema.org/Event) microdata (`itemscope`/`itemprop` in
+`events/templates/events/event_detail.html`), so search engines recognise the name, date, place and organiser.
+
 ## Everyday Workflow
 Every time you want to add a feature make a new branch. This is the easiest way to stay organised.
 - Create a branch for every task:
