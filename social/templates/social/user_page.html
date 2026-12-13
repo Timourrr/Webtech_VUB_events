@@ -40,7 +40,7 @@
 
             <div class="person-actions">
                 {% if is_self %}
-                    <a href="{% url 'profile' %}" class="btn btn-outline btn-small">Edit my profile</a>
+                    <a href="{% url 'profile' %}?edit#account-details" class="btn btn-outline btn-small">Edit my profile</a>
                     {% if not person.is_host %}<a href="{% url 'connections' %}" class="btn btn-outline btn-small">My connections</a>{% endif %}
                 {% elif person.is_host and not person.can_host and not is_following %}
                     <p class="muted small">This host isn't checked yet, so it can't be followed.</p>
@@ -119,6 +119,3 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}
-    <script src="{% static 'social/social.js' %}"></script>
-{% endblock %}

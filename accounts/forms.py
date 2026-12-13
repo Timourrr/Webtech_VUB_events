@@ -1,7 +1,7 @@
 from django import forms
 from django.conf import settings
 from django.urls import reverse_lazy
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 
 from .models import OrganisationApplication, User
 
@@ -145,19 +145,45 @@ class LoginForm(AuthenticationForm):
 
 
 class ProfileForm(forms.ModelForm):
+    """My events: the Account details card after a click on ✎."""
+
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "email", "circle", "bio"]
-        labels = {"first_name": "First name / organisation name"}
+        fields = ["username", "email", "circle", "bio"]
         widgets = {"bio": forms.Textarea(attrs={"rows": 4, "maxlength": 500})}
 
     def __init__(self, *args, **kwargs):
+        kwargs.setdefault("label_suffix", "")  # "Email", not "Email:", like the details it replaces
         super().__init__(*args, **kwargs)
+        username = self.fields["username"]
+        username.help_text = ""  # the availability line under the field says enough (as on Register)
+        username.widget.attrs.update({
+            "minlength": "3",
+            "pattern": USERNAME_PATTERN,
+            "title": USERNAME_TITLE,
+            "autocomplete": "username",
+            # AJAX availability check (see auth.js), skipped for the name you already have
+            "data-check-url": reverse_lazy("check_username"),
+            "data-current": self.instance.username,
+        })
+        self.fields["email"].label = "Email"
+        self.fields["email"].widget.attrs["autocomplete"] = "email"
+        self.fields["circle"].empty_label = "No circle"
         if self.instance.is_organisation:
-            # Checked in the review: changing them would skip that check
-            for name in ("first_name", "last_name", "circle"):
-                self.fields[name].disabled = True
-                self.fields[name].help_text = "Checked in our review. Email us to change it."
+            # Checked in the review (like the organisation's name, which isn't in this form): changing it would skip that check
+            self.fields["circle"].disabled = True
+            self.fields["circle"].help_text = "Checked in our review. Email us to change it."
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if username == self.instance.username:
+            return username
+        if len(username) < 3:
+            raise forms.ValidationError("Use at least 3 characters.")
+        # Same rule as Register: no names that only differ in capitals (your own name in other capitals is fine)
+        if User.objects.filter(username__iexact=username).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("A user with that username already exists.")
+        return username
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
@@ -166,6 +192,27 @@ class ProfileForm(forms.ModelForm):
         if self.instance.is_host and not self.instance.is_organisation and not is_vub_address(email):
             raise forms.ValidationError(VUB_ADDRESS_ERROR)
         return email
+
+
+class PasswordForm(PasswordChangeForm):
+    """My events: your current password, then the new one twice."""
+
+    error_messages = {
+        **PasswordChangeForm.error_messages,
+        "password_incorrect": "That's not your current password.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("label_suffix", "")
+        super().__init__(*args, **kwargs)
+        self.fields["old_password"].label = "Current password"
+        self.fields["old_password"].widget.attrs.pop("autofocus", None)  # the box is closed until you open it
+        self.fields["new_password1"].help_text = (
+            "At least 8 characters, not only digits, not a common password and not like your name or email."
+        )
+        self.fields["new_password2"].label = "New password again"
+        for name in ("new_password1", "new_password2"):
+            self.fields[name].widget.attrs["minlength"] = "8"
 
 
 class ReviewForm(forms.Form):

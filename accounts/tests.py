@@ -45,7 +45,8 @@ def organisation_data(**overrides):
 
 
 def profile_data(user, **overrides):
-    data = {"first_name": user.first_name, "last_name": user.last_name, "email": user.email, "circle": "", "bio": ""}
+    """What Apply sends from the Account details on My events."""
+    data = {"form": "details", "username": user.username, "email": user.email, "circle": "", "bio": ""}
     data.update(overrides)
     return data
 
@@ -191,6 +192,87 @@ class ProfileTests(TestCase):
         org = User.objects.get(pk=org.pk)
         self.assertEqual(org.display_name, "Wetenschappelijke Kring")
         self.assertEqual(org.bio, "Hallo")
+
+    def test_pen_opens_the_account_details_as_a_form(self):
+        self.client.force_login(make_user("jan", email="jan@gmail.com"))
+        self.assertFalse(self.client.get(reverse("profile")).context["editing"])
+        # ✎ without JavaScript, and "Edit my profile" on your public page
+        response = self.client.get(reverse("profile") + "?edit")
+        self.assertTrue(response.context["editing"])
+        self.assertContains(response, '<button type="submit" class="btn btn-primary btn-small">Apply</button>', html=True)
+
+    def test_change_username(self):
+        user = make_user("jan", email="jan@gmail.com")
+        self.client.force_login(user)
+        response = self.client.post(reverse("profile"), profile_data(user, username="jan.peeters"), follow=True)
+        self.assertEqual(User.objects.get(pk=user.pk).username, "jan.peeters")
+        self.assertContains(response, "From now on you log in as jan.peeters.")
+        self.assertTrue(self.client.login(username="jan.peeters", password=PASSWORD))
+
+    def test_username_taken_in_other_capitals(self):
+        make_user("Piet")
+        user = make_user("jan", email="jan@gmail.com")
+        self.client.force_login(user)
+        response = self.client.post(reverse("profile"), profile_data(user, username="piet", bio="Hallo"))
+        self.assertFormError(response.context["form"], "username", "A user with that username already exists.")
+        self.assertTrue(response.context["editing"])
+        # Nothing saved, and the menu still shows the saved name
+        user.refresh_from_db()
+        self.assertEqual((user.username, user.bio), ("jan", ""))
+        self.assertContains(response, '<li class="nav-user"><a href="/users/jan/" title="Your public page">jan</a></li>', html=True)
+
+    def test_own_username_in_other_capitals_is_fine(self):
+        user = make_user("jan", email="jan@gmail.com")
+        self.client.force_login(user)
+        self.client.post(reverse("profile"), profile_data(user, username="Jan"))
+        self.assertEqual(User.objects.get(pk=user.pk).username, "Jan")
+        # The live check under the field agrees
+        response = self.client.get(reverse("check_username"), {"username": "JAN"})
+        self.assertTrue(response.json()["available"])
+
+    def test_apply_without_changes_saves_nothing(self):
+        user = make_user("jan", email="jan@gmail.com")
+        self.client.force_login(user)
+        response = self.client.post(reverse("profile"), profile_data(user), follow=True)
+        self.assertNotContains(response, "Your account details were updated.")
+
+
+class ChangePasswordTests(TestCase):
+    NEW = "Nieuw-wachtwoord-456"
+
+    def setUp(self):
+        self.user = make_user("jan", email="jan@gmail.com")
+        self.client.force_login(self.user)
+
+    def change(self, old, new1, new2=None):
+        return self.client.post(reverse("profile"), {
+            "form": "password", "old_password": old, "new_password1": new1, "new_password2": new2 or new1,
+        })
+
+    def test_box_sits_above_the_vub_badge_box(self):
+        content = self.client.get(reverse("profile")).content.decode()
+        self.assertNotIn("Edit profile", content)
+        self.assertLess(content.index("<summary>Change password</summary>"), content.index("Get your ✔ VUB badge"))
+
+    def test_change_password_and_stay_logged_in(self):
+        response = self.change(PASSWORD, self.NEW)
+        self.assertRedirects(response, reverse("profile"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.NEW))
+        self.assertEqual(self.client.get(reverse("profile")).status_code, 200)  # not sent to the login page
+
+    def test_wrong_current_password(self):
+        response = self.change("niet-mijn-wachtwoord", self.NEW)
+        self.assertFormError(response.context["password_form"], "old_password", "That's not your current password.")
+        self.assertContains(response, '<details class="info-card" id="change-password" open>')
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))
+
+    def test_new_password_twice_the_same(self):
+        response = self.change(PASSWORD, self.NEW, "Iets-anders-789")
+        self.assertTrue(response.context["password_form"].has_error("new_password2", "password_mismatch"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))
 
 
 class ReviewPageTests(TestCase):

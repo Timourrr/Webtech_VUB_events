@@ -1,6 +1,7 @@
 <div class="form-field{% if field.errors %} has-error{% endif %}">
     {{ field.label_tag }}
     {{ field }}
+    {% if username_check %}<small class="field-status" aria-live="polite"></small>{% endif %}{# filled by auth.js #}
     {% if field.help_text %}<small class="helptext">{{ field.help_text }}</small>{% endif %}
     <small class="field-error">{% if field.errors %}{{ field.errors.0 }}{% endif %}</small>
 </div>
