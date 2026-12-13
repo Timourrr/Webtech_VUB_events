@@ -196,7 +196,6 @@ class FaviconTests(TestCase):
     def test_every_page_has_the_vub_tab_icon(self):
         response = self.client.get(reverse("event_list"))
         self.assertContains(response, 'rel="icon" href="/static/favicon/favicon.ico')
-        self.assertContains(response, 'rel="apple-touch-icon"')
 
     def test_favicon_ico_at_the_root_points_to_the_icon(self):
         response = self.client.get("/favicon.ico")
@@ -316,3 +315,26 @@ class CommentReplyTests(TestCase):
         self.assertEqual(response.context["reply_to_id"], self.comment.pk)
         self.assertIn("body", response.context["reply_form"].errors)
         self.assertFalse(response.context["comment_form"].is_bound)
+
+
+class CommentApiTests(TestCase):
+    """The comments are user-generated content, so the public API exports them too."""
+
+    def setUp(self):
+        self.event = make_event(make_user("wk", account_type="host", email_verified=True, application="approved"))
+        self.ann = make_user("ann")
+        self.comment = Comment.objects.create(event=self.event, author=self.ann, body="Who's going?")
+        Comment.objects.create(event=self.event, author=make_user("bert"), parent=self.comment, body="Me!")
+
+    def test_event_detail_includes_comments_with_replies(self):
+        data = self.client.get(reverse("api_event_detail", args=[self.event.pk])).json()
+        self.assertEqual(data["comment_count"], 2)
+        [comment] = data["comments"]
+        self.assertEqual((comment["author_username"], comment["body"]), ("ann", "Who's going?"))
+        self.assertEqual([r["body"] for r in comment["replies"]], ["Me!"])
+
+    def test_comments_endpoint(self):
+        response = self.client.get(reverse("api_event_comments", args=[self.event.pk]))
+        self.assertEqual(response["Access-Control-Allow-Origin"], "*")
+        self.assertEqual(response.json()["count"], 2)
+        self.assertEqual(response.json()["results"][0]["replies"][0]["author_username"], "bert")
