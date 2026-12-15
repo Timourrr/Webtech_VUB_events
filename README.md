@@ -10,7 +10,6 @@ Group project for the course **Web Technologies** (VUB, 2026–2027).
 | Timour Theunissen | [@Timourrr](https://github.com/Timourrr) |
 | Yeno Ghijselings | @yenogh |
 | Happy De-Benoit Bikorimana | @happybikorimana |
-| Helena Hedbrant | @Lingonnet |
 
 ## Tech stack
 
